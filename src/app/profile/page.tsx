@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { Key, Plus, Save, Trash2, Loader2, RefreshCw, Edit, X, TrendingUp } from "lucide-react";
 import { useRouter } from 'next/navigation';
-
+import SideMenu from "../components/SideMenu"; // Adjust this path if needed
 interface ProviderTemplate {
     name: string;
     availableModels: { id: string; name: string; inputPricePerMillion: number; outputPricePerMillion: number }[];
@@ -35,7 +35,12 @@ interface Modal {
 
 interface Coin {
     _id: string;
-    symbol: string;
+    name: string;
+    binanceId: string;
+    coindcxSymbol: string;
+    investedAmount?: number;
+    investedQuantity?: number;
+    investedPrice?: number;
     createdAt: string;
     history: Array<{ price: number; timestamp: string }>;
 }
@@ -57,7 +62,15 @@ export default function ProfilePage() {
 
     // Coin tracking states
     const [coins, setCoins] = useState<Coin[]>([]);
-    const [newSymbol, setNewSymbol] = useState('');
+    const [coinForm, setCoinForm] = useState({
+        name: '',
+        binanceId: '',
+        coindcxSymbol: '',
+        investedAmount: '',
+        investedQuantity: '',
+        investedPrice: ''
+    });
+    const [editingCoin, setEditingCoin] = useState<Coin | null>(null);
     const [adding, setAdding] = useState(false);
     const [coinError, setCoinError] = useState('');
     const [activeTab, setActiveTab] = useState<'providers' | 'coins'>('providers');
@@ -65,6 +78,10 @@ export default function ProfilePage() {
     useEffect(() => {
         fetchData();
     }, []);
+
+    const handleModalUpdate = () => {
+        fetchData();
+    };
 
     const fetchData = async () => {
         try {
@@ -74,6 +91,11 @@ export default function ProfilePage() {
                 fetch("/api/modals"),
                 fetch("/api/coins"),
             ]);
+
+            // Check if all responses are OK
+            if (!providersRes.ok || !configsRes.ok || !modalsRes.ok || !coinsRes.ok) {
+                throw new Error('One or more API requests failed');
+            }
 
             const providersData = await providersRes.json();
             const configsData = await configsRes.json();
@@ -169,6 +191,10 @@ export default function ProfilePage() {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ provider }),
             });
+
+            if (!res.ok) {
+                throw new Error(`HTTP error! status: ${res.status}`);
+            }
 
             const data = await res.json();
             if (data.success) {
@@ -282,26 +308,49 @@ export default function ProfilePage() {
     // Coin tracking functions
     const handleAddCoin = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!newSymbol.trim()) return;
+        const { name, binanceId, coindcxSymbol, investedAmount, investedQuantity, investedPrice } = coinForm;
+
+        if (!name.trim() || !binanceId.trim() || !coindcxSymbol.trim()) {
+            setCoinError('Name, Binance ID, and CoinDCX ID are required');
+            return;
+        }
 
         setCoinError('');
         setAdding(true);
 
         try {
+            const payload: any = {
+                name: name.trim(),
+                // store Binance symbol under `binanceId`
+                binanceId: binanceId.toUpperCase().trim(),
+                coindcxSymbol: coindcxSymbol.toUpperCase().trim()
+            };
+
+            // Add optional investment fields if provided
+            if (investedAmount) payload.investedAmount = parseFloat(investedAmount);
+            if (investedQuantity) payload.investedQuantity = parseFloat(investedQuantity);
+            if (investedPrice) payload.investedPrice = parseFloat(investedPrice);
+
             const response = await fetch('/api/coins', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({ symbol: newSymbol.toUpperCase() }),
+                body: JSON.stringify(payload),
             });
+
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => ({ error: `HTTP error! status: ${response.status}` }));
+                alert(`Error: ${errorData.error || 'Failed to add coin'}`);
+                return;
+            }
 
             const data = await response.json();
 
             if (data.success) {
-                setNewSymbol('');
+                setCoinForm({ name: '', binanceId: '', coindcxSymbol: '', investedAmount: '', investedQuantity: '', investedPrice: '' });
                 await fetchData();
-                alert(`Coin ${data.coin.symbol} added successfully!`);
+                alert(`Coin ${data.coin.name} added successfully!`);
             } else {
                 setCoinError(data.error || 'Failed to add coin');
             }
@@ -310,6 +359,97 @@ export default function ProfilePage() {
         } finally {
             setAdding(false);
         }
+    };
+
+    const handleEditCoin = (coin: Coin) => {
+        setEditingCoin(coin);
+        setCoinForm({
+            name: coin.name || '',
+            binanceId: coin.binanceId || '',
+            coindcxSymbol: coin.coindcxSymbol || '',
+            investedAmount: coin.investedAmount?.toString() || '',
+            investedQuantity: coin.investedQuantity?.toString() || '',
+            investedPrice: coin.investedPrice?.toString() || ''
+        });
+    };
+
+    const handleUpdateCoin = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!editingCoin) return;
+
+        const { name, binanceId, coindcxSymbol, investedAmount, investedQuantity, investedPrice } = coinForm;
+
+        if (!name.trim() || !binanceId.trim() || !coindcxSymbol.trim()) {
+            setCoinError('Name, Binance ID, and CoinDCX ID are required');
+            return;
+        }
+
+        setCoinError('');
+        setAdding(true);
+
+        try {
+            const payload: any = {
+                name: name.trim(),
+                // store Binance symbol under `binanceId` (upper-case)
+                binanceId: binanceId.toUpperCase().trim(),
+                coindcxSymbol: coindcxSymbol.toUpperCase().trim()
+            };
+
+            // Add optional investment fields if provided
+            if (investedAmount) payload.investedAmount = parseFloat(investedAmount);
+            if (investedQuantity) payload.investedQuantity = parseFloat(investedQuantity);
+            if (investedPrice) payload.investedPrice = parseFloat(investedPrice);
+
+            const response = await fetch(`/api/coins/crud/${editingCoin._id}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(payload),
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                setCoinForm({ name: '', binanceId: '', coindcxSymbol: '', investedAmount: '', investedQuantity: '', investedPrice: '' });
+                setEditingCoin(null);
+                await fetchData();
+                alert('Coin updated successfully!');
+            } else {
+                setCoinError(data.error || 'Failed to update coin');
+            }
+        } catch (err: any) {
+            setCoinError(err.message || 'An error occurred');
+        } finally {
+            setAdding(false);
+        }
+    };
+
+    const handleDeleteCoin = async (coinId: string) => {
+        if (!confirm('Are you sure you want to delete this coin?')) return;
+
+        try {
+            const response = await fetch(`/api/coins/crud/${coinId}`, {
+                method: 'DELETE',
+            });
+
+            const data = await response.json();
+
+            if (data.success) {
+                await fetchData();
+                alert('Coin deleted successfully!');
+            } else {
+                alert(data.error || 'Failed to delete coin');
+            }
+        } catch (err: any) {
+            alert(err.message || 'An error occurred');
+        }
+    };
+
+    const handleCancelEdit = () => {
+        setEditingCoin(null);
+        setCoinForm({ name: '', binanceId: '', coindcxSymbol: '', investedAmount: '', investedQuantity: '', investedPrice: '' });
+        setCoinError('');
     };
 
     if (loading) {
@@ -323,14 +463,20 @@ export default function ProfilePage() {
     return (
         <div className="min-h-screen bg-gray-50 dark:bg-zinc-900 p-6">
             <div className="max-w-7xl mx-auto">
+                {/* Floating Hamburger Menu - Top Right */}
+                <div className="absolute top-2 right-2 z-30">
+                    <SideMenu
+                        onModalUpdate={handleModalUpdate}
+                    />
+                </div>
                 {/* Tab Navigation */}
                 <div className="mb-6 border-b border-gray-200 dark:border-zinc-700">
                     <div className="flex gap-4">
                         <button
                             onClick={() => setActiveTab('providers')}
                             className={`px-4 py-3 font-medium transition-colors border-b-2 ${activeTab === 'providers'
-                                    ? 'border-blue-500 text-blue-600 dark:text-blue-400'
-                                    : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+                                ? 'border-blue-500 text-blue-600 dark:text-blue-400'
+                                : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
                                 }`}
                         >
                             AI Providers
@@ -338,8 +484,8 @@ export default function ProfilePage() {
                         <button
                             onClick={() => setActiveTab('coins')}
                             className={`px-4 py-3 font-medium transition-colors border-b-2 flex items-center gap-2 ${activeTab === 'coins'
-                                    ? 'border-blue-500 text-blue-600 dark:text-blue-400'
-                                    : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+                                ? 'border-blue-500 text-blue-600 dark:text-blue-400'
+                                : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
                                 }`}
                         >
                             <TrendingUp className="w-4 h-4" />
@@ -744,36 +890,135 @@ export default function ProfilePage() {
                 {/* Cryptocurrency Tracker Tab */}
                 {activeTab === 'coins' && (
                     <>
-                        {/* Add Coin Form */}
+                        {/* Add/Edit Coin Form */}
                         <div className="bg-white dark:bg-zinc-800 rounded-lg shadow-md p-6 mb-8">
-                            <form onSubmit={handleAddCoin} className="flex gap-4">
-                                <div className="flex-1">
-                                    <input
-                                        type="text"
-                                        value={newSymbol}
-                                        onChange={(e) => setNewSymbol(e.target.value.toUpperCase())}
-                                        placeholder="Enter coin symbol (e.g., BTCUSDT, ETHUSDT)"
-                                        className="w-full px-4 py-2 border border-gray-300 dark:border-zinc-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-zinc-700 text-gray-900 dark:text-gray-100"
-                                        disabled={adding}
-                                    />
+                            <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">
+                                {editingCoin ? 'Edit Coin' : 'Add New Coin'}
+                            </h2>
+                            <form onSubmit={editingCoin ? handleUpdateCoin : handleAddCoin} className="space-y-4">
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                            Coin Name *
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={coinForm.name}
+                                            onChange={(e) => setCoinForm({ ...coinForm, name: e.target.value })}
+                                            placeholder="e.g., Bitcoin"
+                                            className="w-full px-4 py-2 border border-gray-300 dark:border-zinc-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-zinc-700 text-gray-900 dark:text-gray-100"
+                                            disabled={adding}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                            Binance ID *
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={coinForm.binanceId}
+                                            onChange={(e) => setCoinForm({ ...coinForm, binanceId: e.target.value.toUpperCase() })}
+                                            placeholder="e.g., BTCUSDT"
+                                            className="w-full px-4 py-2 border border-gray-300 dark:border-zinc-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-zinc-700 text-gray-900 dark:text-gray-100"
+                                            disabled={adding}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                            CoinDCX ID *
+                                        </label>
+                                        <input
+                                            type="text"
+                                            value={coinForm.coindcxSymbol}
+                                            onChange={(e) => setCoinForm({ ...coinForm, coindcxSymbol: e.target.value.toUpperCase() })}
+                                            placeholder="e.g., BTCINR"
+                                            className="w-full px-4 py-2 border border-gray-300 dark:border-zinc-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-zinc-700 text-gray-900 dark:text-gray-100"
+                                            disabled={adding}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                            Invested Amount (INR)
+                                        </label>
+                                        <input
+                                            type="number"
+                                            step="0.01"
+                                            min="0"
+                                            value={coinForm.investedAmount}
+                                            onChange={(e) => setCoinForm({ ...coinForm, investedAmount: e.target.value })}
+                                            placeholder="e.g., 10000"
+                                            className="w-full px-4 py-2 border border-gray-300 dark:border-zinc-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-zinc-700 text-gray-900 dark:text-gray-100"
+                                            disabled={adding}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                            Invested Quantity
+                                        </label>
+                                        <input
+                                            type="number"
+                                            step="0.00000001"
+                                            min="0"
+                                            value={coinForm.investedQuantity}
+                                            onChange={(e) => setCoinForm({ ...coinForm, investedQuantity: e.target.value })}
+                                            placeholder="e.g., 0.5"
+                                            className="w-full px-4 py-2 border border-gray-300 dark:border-zinc-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-zinc-700 text-gray-900 dark:text-gray-100"
+                                            disabled={adding}
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                            Purchase Price (INR)
+                                        </label>
+                                        <input
+                                            type="number"
+                                            step="0.01"
+                                            min="0"
+                                            value={coinForm.investedPrice}
+                                            onChange={(e) => setCoinForm({ ...coinForm, investedPrice: e.target.value })}
+                                            placeholder="e.g., 20000"
+                                            className="w-full px-4 py-2 border border-gray-300 dark:border-zinc-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-zinc-700 text-gray-900 dark:text-gray-100"
+                                            disabled={adding}
+                                        />
+                                    </div>
                                 </div>
-                                <button
-                                    type="submit"
-                                    disabled={adding || !newSymbol.trim()}
-                                    className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed font-medium flex items-center gap-2"
-                                >
-                                    {adding ? (
-                                        <>
-                                            <Loader2 className="w-4 h-4 animate-spin" />
-                                            Adding...
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Plus className="w-4 h-4" />
-                                            Add Coin
-                                        </>
+                                <div className="flex gap-3">
+                                    <button
+                                        type="submit"
+                                        disabled={adding}
+                                        className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed font-medium flex items-center gap-2"
+                                    >
+                                        {adding ? (
+                                            <>
+                                                <Loader2 className="w-4 h-4 animate-spin" />
+                                                {editingCoin ? 'Updating...' : 'Adding...'}
+                                            </>
+                                        ) : (
+                                            <>
+                                                {editingCoin ? (
+                                                    <>
+                                                        <Save className="w-4 h-4" />
+                                                        Update Coin
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Plus className="w-4 h-4" />
+                                                        Add Coin
+                                                    </>
+                                                )}
+                                            </>
+                                        )}
+                                    </button>
+                                    {editingCoin && (
+                                        <button
+                                            type="button"
+                                            onClick={handleCancelEdit}
+                                            className="px-6 py-2 border border-gray-300 dark:border-zinc-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-zinc-700 transition-colors font-medium"
+                                        >
+                                            Cancel
+                                        </button>
                                     )}
-                                </button>
+                                </div>
                             </form>
                             {coinError && (
                                 <div className="mt-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 px-4 py-3 rounded-lg text-sm">
@@ -784,29 +1029,75 @@ export default function ProfilePage() {
 
                         {/* Coins List */}
                         <div className="bg-white dark:bg-zinc-800 rounded-lg shadow-md p-6 mb-8">
+                            <h2 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">
+                                Tracked Coins ({coins.length})
+                            </h2>
                             {coins.length === 0 ? (
                                 <div className="text-center py-12">
                                     <p className="text-gray-600 dark:text-gray-400 mb-2">No coins being tracked</p>
                                     <p className="text-sm text-gray-500 dark:text-gray-500">Add a coin above to start automatic price tracking</p>
                                 </div>
                             ) : (
-                                <div className="space-y-2">
+                                <div className="space-y-3">
                                     {coins.map((coin) => (
                                         <div
                                             key={coin._id}
-                                            className="border border-gray-200 dark:border-zinc-700 rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-zinc-700/50 transition-colors flex items-center justify-between"
+                                            className="border border-gray-200 dark:border-zinc-700 rounded-lg p-4 hover:bg-gray-50 dark:hover:bg-zinc-700/50 transition-colors"
                                         >
-                                            <div className="flex items-center gap-3">
-                                                <div>
-                                                    <h3 className="text-lg font-bold text-gray-800 dark:text-gray-100">{coin.symbol}</h3>
-                                                    <p className="text-sm text-gray-500 dark:text-gray-400">
-                                                        Added: {new Date(coin.createdAt).toLocaleDateString()} • {coin.history.length} price records
-                                                    </p>
+                                            <div className="flex items-start justify-between">
+                                                <div className="flex-1">
+                                                    <div className="flex items-center gap-3 mb-2">
+                                                        <h3 className="text-lg font-bold text-gray-800 dark:text-gray-100">
+                                                            {coin.name}
+                                                        </h3>
+                                                        <span className="px-2 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 text-xs rounded font-medium">
+                                                            {coin.coindcxSymbol}
+                                                        </span>
+                                                    </div>
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 text-sm">
+                                                        <div className="text-gray-600 dark:text-gray-400">
+                                                            <span className="font-medium">Binance Symbol:</span> {coin.binanceId || 'N/A'}
+                                                        </div>
+                                                        <div className="text-gray-600 dark:text-gray-400">
+                                                            <span className="font-medium">CoinDCX ID:</span> {coin.coindcxSymbol || 'N/A'}
+                                                        </div>
+                                                        <div className="text-gray-600 dark:text-gray-400">
+                                                            <span className="font-medium">Added:</span> {new Date(coin.createdAt).toLocaleDateString()}
+                                                        </div>
+                                                        {coin.investedAmount && (
+                                                            <div className="text-gray-600 dark:text-gray-400">
+                                                                <span className="font-medium">Invested:</span> ₹{coin.investedAmount.toLocaleString()}
+                                                            </div>
+                                                        )}
+                                                        {coin.investedQuantity && (
+                                                            <div className="text-gray-600 dark:text-gray-400">
+                                                                <span className="font-medium">Quantity:</span> {coin.investedQuantity}
+                                                            </div>
+                                                        )}
+                                                        {coin.investedPrice && (
+                                                            <div className="text-gray-600 dark:text-gray-400">
+                                                                <span className="font-medium">Purchase Price:</span> ₹{coin.investedPrice.toLocaleString()}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                                <div className="flex gap-2 ml-4">
+                                                    <button
+                                                        onClick={() => handleEditCoin(coin)}
+                                                        className="p-2 text-blue-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
+                                                        title="Edit coin"
+                                                    >
+                                                        <Edit className="w-4 h-4" />
+                                                    </button>
+                                                    <button
+                                                        onClick={() => handleDeleteCoin(coin._id as string)}
+                                                        className="p-2 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
+                                                        title="Delete coin"
+                                                    >
+                                                        <Trash2 className="w-4 h-4" />
+                                                    </button>
                                                 </div>
                                             </div>
-                                            <span className="px-3 py-1 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 text-xs rounded-full font-medium">
-                                                Active
-                                            </span>
                                         </div>
                                     ))}
                                 </div>

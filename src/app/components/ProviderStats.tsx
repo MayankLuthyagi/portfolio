@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Chart as ChartJS, ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement } from 'chart.js';
+import { useEffect, useState, useCallback } from "react";
+import { Chart as ChartJS, ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement, PointElement, LineElement, Filler } from 'chart.js';
 import { Pie, Bar } from 'react-chartjs-2';
-import LoginModal from "../components/LoginModal";
-ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement);
+import PriceCard from '@/src/components/PriceCard';
+import HistoryChart, { TimeRange } from '@/src/components/HistoryChart';
+import { TrendingUp, TrendingDown, Minus, Loader2, AlertCircle } from 'lucide-react';
+ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement, PointElement, LineElement, Filler);
 
 interface ModelStats {
     name: string;
@@ -39,13 +41,66 @@ interface StatsData {
     byProvider: ProviderStat[];
 }
 
+interface PriceData {
+    symbol: string;
+    name: string;
+    currentPrice: number;
+    high24h: number;
+    low24h: number;
+    change24h: number;
+    changePercentage24h: number;
+    investedAmount?: number;
+    investedQuantity?: number;
+    investedPrice?: number;
+}
+
+interface CoinPriceResponse {
+    coinId: string;
+    name: string;
+    symbol: string;
+    binanceId: string;
+    coindcxSymbol: string;
+    currentPrice: number;
+    high24h: number;
+    low24h: number;
+    change24h: number;
+    changePercentage24h: number;
+    investedAmount?: number;
+    investedQuantity?: number;
+    investedPrice?: number;
+    history: Array<{ timestamp: number; price: number }>;
+}
+
+const CHART_COLORS = [
+    'rgb(59, 130, 246)',   // Blue
+    'rgb(16, 185, 129)',   // Green
+    'rgb(245, 158, 11)',   // Orange
+    'rgb(139, 92, 246)',   // Purple
+    'rgb(236, 72, 153)',   // Pink
+    'rgb(239, 68, 68)',    // Red
+    'rgb(34, 197, 94)',    // Lime
+    'rgb(168, 85, 247)',   // Violet
+];
+
 export default function ProviderStats() {
     const [stats, setStats] = useState<StatsData | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [recalculating, setRecalculating] = useState(false);
     const [isMounted, setIsMounted] = useState(false);
-    const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+    const [activeSection, setActiveSection] = useState<'ai-stats' | 'crypto'>('ai-stats');
+
+    // Crypto states
+    const [timeRange, setTimeRange] = useState<TimeRange>('1d');
+    const [priceData, setPriceData] = useState<PriceData[]>([]);
+    const [historyData, setHistoryData] = useState<any[]>([]);
+    const [cryptoLoading, setCryptoLoading] = useState(false);
+    const [cryptoError, setCryptoError] = useState<string | null>(null);
+    const [allCoinsPortfolio, setAllCoinsPortfolio] = useState<PriceData[]>([]);
+    const [portfolioLoading, setPortfolioLoading] = useState(false);
+    const [chartLoading, setChartLoading] = useState(false);
+    const [previousTimeRange, setPreviousTimeRange] = useState<TimeRange | null>(null);
+
     useEffect(() => {
         setIsMounted(true);
         fetchStats();
@@ -55,6 +110,11 @@ export default function ProviderStats() {
         try {
             setLoading(true);
             const response = await fetch('/api/stats');
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
             const data = await response.json();
 
             if (data.success) {
@@ -78,6 +138,11 @@ export default function ProviderStats() {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' }
             });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
             const data = await response.json();
 
             if (data.success) {
@@ -130,6 +195,225 @@ export default function ProviderStats() {
         const totalTokens = provider.inputTokens + provider.outputTokens;
         if (totalTokens === 0 || provider.totalCost === 0) return 0;
         return (provider.totalCost / totalTokens) * 1000000;
+    };
+
+    // Fetch current prices only (updates every 2 seconds)
+    const fetchCurrentPrices = useCallback(async () => {
+        setCryptoError(null);
+
+        try {
+            // Fetch all coins from database
+            const coinsResponse = await fetch('/api/coins');
+
+            if (!coinsResponse.ok) {
+                throw new Error(`HTTP error! status: ${coinsResponse.status}`);
+            }
+
+            const coinsData = await coinsResponse.json();
+
+            if (coinsData.success && coinsData.coins.length > 0) {
+                const allCoinIds = coinsData.coins.map((coin: any) => coin.binanceId);
+
+                if (allCoinIds.length > 0) {
+                    const coinIdsQuery = allCoinIds.join(',');
+                    const response = await fetch(`/api/coins/prices?coinIds=${coinIdsQuery}&range=${timeRange}`);
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        const prices: PriceData[] = data.data.map((coin: CoinPriceResponse) => ({
+                            symbol: coin.symbol,
+                            name: coin.name,
+                            currentPrice: coin.currentPrice,
+                            high24h: coin.high24h,
+                            low24h: coin.low24h,
+                            change24h: coin.change24h,
+                            changePercentage24h: coin.changePercentage24h,
+                            investedAmount: coin.investedAmount,
+                            investedQuantity: coin.investedQuantity,
+                            investedPrice: coin.investedPrice,
+                        }));
+
+                        setPriceData(prices);
+                    } else {
+                        setCryptoError(data.error || 'Failed to fetch price data');
+                    }
+                } else {
+                    setPriceData([]);
+                }
+            } else {
+                setPriceData([]);
+            }
+        } catch (err: any) {
+            setCryptoError(err.message || 'An error occurred while fetching price data');
+            console.error('Error fetching price data:', err);
+        }
+    }, [timeRange]);
+
+    // Fetch chart history data (only when time range changes)
+    const fetchChartHistory = useCallback(async () => {
+        setChartLoading(true);
+
+        try {
+            // Fetch all coins from database
+            const coinsResponse = await fetch('/api/coins');
+
+            if (!coinsResponse.ok) {
+                throw new Error(`HTTP error! status: ${coinsResponse.status}`);
+            }
+
+            const coinsData = await coinsResponse.json();
+
+            if (coinsData.success && coinsData.coins.length > 0) {
+                const allCoinIds = coinsData.coins.map((coin: any) => coin.binanceId);
+                if (allCoinIds.length > 0) {
+                    const coinIdsQuery = allCoinIds.join(',');
+                    const response = await fetch(`/api/coins/prices?coinIds=${coinIdsQuery}&range=${timeRange}`);
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        const history = data.data.map((coin: CoinPriceResponse, index: number) => {
+                            // Defensive normalization: ensure timestamps are numbers (ms)
+                            let normalized: Array<{ timestamp: number; price: number }> = [];
+                            if (Array.isArray(coin.history)) {
+                                normalized = coin.history
+                                    .map(h => ({
+                                        timestamp: typeof h.timestamp === 'string' ? Number(h.timestamp) : h.timestamp,
+                                        price: typeof h.price === 'string' ? Number(h.price) : h.price,
+                                    }))
+                                    .filter(h => Number.isFinite(h.timestamp) && Number.isFinite(h.price));
+
+                                // If timestamps look like seconds (<= 1e11), convert to ms
+                                if (normalized.length > 0 && normalized[0].timestamp < 1e11) {
+                                    normalized = normalized.map(h => ({ ...h, timestamp: h.timestamp * 1000 }));
+                                }
+
+                                // Sort by timestamp ascending
+                                normalized.sort((a, b) => a.timestamp - b.timestamp);
+                            }
+
+                            return {
+                                coinId: coin.coinId,
+                                name: coin.name,
+                                symbol: coin.symbol,
+                                data: normalized,
+                                color: CHART_COLORS[index % CHART_COLORS.length],
+                            };
+                        });
+
+                        console.log('Setting history data:', history);
+                        console.log('History data for first coin length:', history[0]?.data?.length);
+                        setHistoryData(history);
+                        setPreviousTimeRange(timeRange);
+                        setChartLoading(false);
+                    } else {
+                        setChartLoading(false);
+                    }
+                } else {
+                    setHistoryData([]);
+                    setChartLoading(false);
+                }
+            } else {
+                setHistoryData([]);
+                setChartLoading(false);
+            }
+        } catch (err: any) {
+            console.error('Error fetching chart history:', err);
+            setChartLoading(false);
+        }
+    }, [timeRange]);
+
+    const fetchAllCoinsPortfolio = useCallback(async () => {
+        try {
+            // First, get all coins from database
+            const coinsResponse = await fetch('/api/coins');
+
+            if (!coinsResponse.ok) {
+                throw new Error(`HTTP error! status: ${coinsResponse.status}`);
+            }
+
+            const coinsData = await coinsResponse.json();
+
+            if (coinsData.success && coinsData.coins.length > 0) {
+                // Filter coins that have investment data
+                const coinsWithInvestment = coinsData.coins.filter((coin: any) =>
+                    coin.investedAmount && coin.investedQuantity
+                );
+
+                if (coinsWithInvestment.length > 0) {
+                    // Fetch current prices for all coins with investment
+                    const coinIds = coinsWithInvestment.map((coin: any) => coin.binanceId).join(',');
+                    const pricesResponse = await fetch(`/api/coins/prices?coinIds=${coinIds}&range=1d`);
+
+                    if (!pricesResponse.ok) {
+                        throw new Error(`HTTP error! status: ${pricesResponse.status}`);
+                    }
+
+                    const pricesData = await pricesResponse.json();
+
+                    if (pricesData.success) {
+                        const portfolioData: PriceData[] = pricesData.data.map((coin: CoinPriceResponse) => ({
+                            symbol: coin.symbol,
+                            name: coin.name,
+                            currentPrice: coin.currentPrice,
+                            high24h: coin.high24h,
+                            low24h: coin.low24h,
+                            change24h: coin.change24h,
+                            changePercentage24h: coin.changePercentage24h,
+                            investedAmount: coin.investedAmount,
+                            investedQuantity: coin.investedQuantity,
+                            investedPrice: coin.investedPrice,
+                        }));
+
+                        setAllCoinsPortfolio(portfolioData);
+                    }
+                } else {
+                    setAllCoinsPortfolio([]);
+                }
+            } else {
+                setAllCoinsPortfolio([]);
+            }
+        } catch (err) {
+            console.error('Error fetching portfolio data:', err);
+            setAllCoinsPortfolio([]);
+        }
+    }, []);
+
+    // Initial fetch and setup auto-refresh for prices only
+    useEffect(() => {
+        // Initial fetch
+        fetchAllCoinsPortfolio();
+        fetchCurrentPrices();
+        fetchChartHistory(); // Fetch chart data once on mount
+
+        // Set up auto-refresh every 2 seconds for current prices only
+        const priceRefreshInterval = setInterval(() => {
+            fetchAllCoinsPortfolio();
+            fetchCurrentPrices();
+        }, 2000);
+
+        // Cleanup interval on unmount
+        return () => clearInterval(priceRefreshInterval);
+    }, [fetchAllCoinsPortfolio, fetchCurrentPrices, fetchChartHistory]);
+
+    // Fetch chart history only when time range changes
+    useEffect(() => {
+        if (timeRange !== previousTimeRange) {
+            fetchChartHistory();
+        }
+    }, [timeRange, previousTimeRange, fetchChartHistory]);
+
+    const handleTimeRangeChange = (range: TimeRange) => {
+        setTimeRange(range);
     };
 
     const getPieChartData = () => {
@@ -512,171 +796,346 @@ export default function ProviderStats() {
     const pieData = getPieChartData();
     const barData = getModelPricingBarChartData();
     return (
-        <div className="space-y-6">
-            {/* Login Modal */}
-            <LoginModal
-                isOpen={isLoginModalOpen}
-                onClose={() => setIsLoginModalOpen(false)}
-            />
+        <div className="flex gap-6">
+            {/* Left Sidebar Navigation */}
+            <div className="w-64 flex-shrink-0">
+                <div className="bg-[#38343a] rounded-xl border border-gray-700 p-4 sticky top-6">
+                    <nav className="space-y-2">
+                        <button
+                            onClick={() => setActiveSection('ai-stats')}
+                            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${activeSection === 'ai-stats'
+                                ? 'bg-purple-500/20 border border-purple-500/50 text-purple-300'
+                                : 'bg-[#131111] border border-gray-700 text-gray-400 hover:bg-[#1b191d] hover:text-gray-300'
+                                }`}
+                        >
+                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                                    d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"
+                                />
+                            </svg>
+                            <span className="font-medium">AI Provider Stats</span>
+                        </button>
 
-            {/* Overall Statistics #131111 */}
-            <div className="bg-[#38343a] rounded-xl p-8 border border-gray-700 shadow-2xl">
-                <div className="grid grid-cols-2 md:grid-cols-5 gap-6">
-                    <div className="bg-[#131111] rounded-lg p-4 border border-gray-700">
-                        <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Total Tokens</p>
-                        <p className="sm:text-md lg:text-2xl font-bold text-white">
-                            {formatNumber(stats.overall.totalTokens)}
-                        </p>
-                    </div>
-                    <div className="bg-[#131111] rounded-lg p-4 border border-gray-700">
-                        <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Total Spent</p>
-                        <p className="sm:text-md lg:text-2xl font-bold text-gray-300">
-                            {formatCurrency(stats.overall.totalCost)}
-                        </p>
-                    </div>
-                    <div className="bg-[#131111] rounded-lg p-4 border border-gray-700">
-                        <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Initial Credit</p>
-                        <p className="sm:text-md lg:text-2xl font-bold text-white">
-                            {formatCurrency(calculateTotalInitialCredit())}
-                        </p>
-                    </div>
-                    <div className="bg-[#131111] rounded-lg p-4 border border-gray-700">
-                        <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Credit Left</p>
-                        <p className="sm:text-md lg:text-2xl font-bold text-gray-200">
-                            {formatCurrency(calculateTotalCredit())}
-                        </p>
-                    </div>
-                    <div className="bg-[#131111] rounded-lg p-4 border border-gray-700">
-                        <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Total Models</p>
-                        <p className="sm:text-md lg:text-2xl font-bold text-white">
-                            {stats.overall.totalModels}
-                        </p>
-                    </div>
+                        <button
+                            onClick={() => setActiveSection('crypto')}
+                            className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${activeSection === 'crypto'
+                                ? 'bg-blue-500/20 border border-blue-500/50 text-blue-300'
+                                : 'bg-[#131111] border border-gray-700 text-gray-400 hover:bg-[#1b191d] hover:text-gray-300'
+                                }`}
+                        >
+                            <TrendingUp className="w-5 h-5" />
+                            <span className="font-medium">Crypto Tracker</span>
+                        </button>
+                    </nav>
                 </div>
             </div>
 
-            {/* Model Pricing Bar Chart */}
-            <div className="bg-[#38343a] rounded-xl p-8 border border-gray-700 shadow-2xl">
-                <div className="overflow-x-auto">
-                    <div className="min-w-[800px] h-[500px]">
-                        {isMounted && barData && (
-                            <Bar data={barData} options={barChartOptions} />
-                        )}
-                    </div>
-                </div>
-            </div>
-
-
-            {/* Provider-wise Statistics with Pie Charts */}
-            <div >
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    {stats.byProvider.map((provider) => {
-                        const remainingCredit = calculateRemainingCredit(provider);
-                        const initialCredit = calculateInitialCredit(provider);
-                        const totalTokens = calculateTotalTokens(provider);
-                        const avgPricePerMillion = calculateAvgPricePerMillion(provider);
-                        const remainingTokens = calculateRemainingTokens(remainingCredit, avgPricePerMillion);
-                        const creditPercentage = initialCredit > 0
-                            ? ((remainingCredit / initialCredit) * 100)
-                            : 0;
-                        const providerPieData = getProviderPieChartData(provider);
-
-                        return (
-                            <div
-                                key={provider.provider}
-                                className="bg-[#38343a] rounded-xl shadow-xl p-6 border border-gray-700 hover:border-gray-600 transition-all duration-300"
-                            >
-                                {/* Provider Header */}
-                                <div className="flex items-center justify-center mb-6">
-                                    <h4 className="text-xl font-bold text-white tracking-tight">
-                                        {provider.provider}
-                                    </h4>
+            {/* Main Content Area */}
+            <div className="flex-1 space-y-6">
+                {/* AI Provider Stats Section */}
+                {activeSection === 'ai-stats' && (
+                    <div className="space-y-6">
+                        {/* Overall Statistics #131111 */}
+                        <div className="bg-[#38343a] rounded-xl p-8 border border-gray-700 shadow-2xl">
+                            <div className="grid grid-cols-2 md:grid-cols-5 gap-6">
+                                <div className="bg-[#131111] rounded-lg p-4 border border-gray-700">
+                                    <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Total Tokens</p>
+                                    <p className="sm:text-md lg:text-2xl font-bold text-white">
+                                        {formatNumber(stats.overall.totalTokens)}
+                                    </p>
                                 </div>
-                                {/* Pie Chart */}
-                                {isMounted && provider.models.length > 0 && (
-                                    <div className="w-full h-64 mb-4 relative">
-                                        {/* Chart colors are explicitly NOT changed */}
-                                        <Pie data={providerPieData} options={getProviderPieChartOptions(provider)} />
-                                    </div>
-                                )}
-
-
-                                {/* Credit Progress Bar */}
-                                <div className="mb-4 bg-[#131111] rounded-lg p-4 border border-gray-700/50">
-                                    <div className="flex justify-between text-xs font-medium text-gray-300 mb-2">
-                                        <span className="uppercase tracking-wider">Credit Usage</span>
-                                        <span className="text-gray-400">
-                                            {creditPercentage.toFixed(1)}% remaining
-                                        </span>
-                                    </div>
-                                    <div className="w-full bg-gray-700/50 rounded-full h-2.5 overflow-hidden">
-                                        <div
-                                            className={`h-2.5 rounded-full transition-all duration-500 ${creditPercentage > 50
-                                                ? 'bg-gradient-to-r from-gray-300 to-gray-400'
-                                                : creditPercentage > 20
-                                                    ? 'bg-gradient-to-r from-gray-400 to-gray-500'
-                                                    : 'bg-gradient-to-r from-gray-500 to-gray-600'
-                                                }`}
-                                            style={{ width: `${Math.max(0, Math.min(100, creditPercentage))}%` }}
-                                        />
-                                    </div>
+                                <div className="bg-[#131111] rounded-lg p-4 border border-gray-700">
+                                    <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Total Spent</p>
+                                    <p className="sm:text-md lg:text-2xl font-bold text-gray-300">
+                                        {formatCurrency(stats.overall.totalCost)}
+                                    </p>
+                                </div>
+                                <div className="bg-[#131111] rounded-lg p-4 border border-gray-700">
+                                    <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Initial Credit</p>
+                                    <p className="sm:text-md lg:text-2xl font-bold text-white">
+                                        {formatCurrency(calculateTotalInitialCredit())}
+                                    </p>
+                                </div>
+                                <div className="bg-[#131111] rounded-lg p-4 border border-gray-700">
+                                    <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Credit Left</p>
+                                    <p className="sm:text-md lg:text-2xl font-bold text-gray-200">
+                                        {formatCurrency(calculateTotalCredit())}
+                                    </p>
+                                </div>
+                                <div className="bg-[#131111] rounded-lg p-4 border border-gray-700">
+                                    <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Total Models</p>
+                                    <p className="sm:text-md lg:text-2xl font-bold text-white">
+                                        {stats.overall.totalModels}
+                                    </p>
                                 </div>
                             </div>
-                        );
-                    })}
-                </div>
-            </div>
+                        </div>
 
-            {/* Refresh Button */}
-            <div className="flex justify-center items-center gap-4 mt-8">
+                        {/* Model Pricing Bar Chart */}
+                        <div className="bg-[#38343a] rounded-xl p-8 border border-gray-700 shadow-2xl">
+                            <div className="overflow-x-auto">
+                                <div className="min-w-[800px] h-[500px]">
+                                    {isMounted && barData && (
+                                        <Bar data={barData} options={barChartOptions} />
+                                    )}
+                                </div>
+                            </div>
+                        </div>
 
-                <button
-                    onClick={recalculateCosts}
-                    disabled={recalculating}
-                    className="h-10 px-4 sm:h-12 sm:px-8 bg-[#131111] text-white font-medium rounded-lg 
+                        {/* Provider-wise Statistics with Pie Charts */}
+                        <div >
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                {stats.byProvider.map((provider) => {
+                                    const remainingCredit = calculateRemainingCredit(provider);
+                                    const initialCredit = calculateInitialCredit(provider);
+                                    const totalTokens = calculateTotalTokens(provider);
+                                    const avgPricePerMillion = calculateAvgPricePerMillion(provider);
+                                    const remainingTokens = calculateRemainingTokens(remainingCredit, avgPricePerMillion);
+                                    const creditPercentage = initialCredit > 0
+                                        ? ((remainingCredit / initialCredit) * 100)
+                                        : 0;
+                                    const providerPieData = getProviderPieChartData(provider);
+
+                                    return (
+                                        <div
+                                            key={provider.provider}
+                                            className="bg-[#38343a] rounded-xl shadow-xl p-6 border border-gray-700 hover:border-gray-600 transition-all duration-300"
+                                        >
+                                            {/* Provider Header */}
+                                            <div className="flex items-center justify-center mb-6">
+                                                <h4 className="text-xl font-bold text-white tracking-tight">
+                                                    {provider.provider}
+                                                </h4>
+                                            </div>
+                                            {/* Pie Chart */}
+                                            {isMounted && provider.models.length > 0 && (
+                                                <div className="w-full h-64 mb-4 relative">
+                                                    {/* Chart colors are explicitly NOT changed */}
+                                                    <Pie data={providerPieData} options={getProviderPieChartOptions(provider)} />
+                                                </div>
+                                            )}
+
+
+                                            {/* Credit Progress Bar */}
+                                            <div className="mb-4 bg-[#131111] rounded-lg p-4 border border-gray-700/50">
+                                                <div className="flex justify-between text-xs font-medium text-gray-300 mb-2">
+                                                    <span className="uppercase tracking-wider">Credit Usage</span>
+                                                    <span className="text-gray-400">
+                                                        {creditPercentage.toFixed(1)}% remaining
+                                                    </span>
+                                                </div>
+                                                <div className="w-full bg-gray-700/50 rounded-full h-2.5 overflow-hidden">
+                                                    <div
+                                                        className={`h-2.5 rounded-full transition-all duration-500 ${creditPercentage > 50
+                                                            ? 'bg-gradient-to-r from-gray-300 to-gray-400'
+                                                            : creditPercentage > 20
+                                                                ? 'bg-gradient-to-r from-gray-400 to-gray-500'
+                                                                : 'bg-gradient-to-r from-gray-500 to-gray-600'
+                                                            }`}
+                                                        style={{ width: `${Math.max(0, Math.min(100, creditPercentage))}%` }}
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        {/* Refresh Button */}
+                        <div className="flex justify-center items-center gap-4 mt-8">
+
+                            <button
+                                onClick={recalculateCosts}
+                                disabled={recalculating}
+                                className="h-10 px-4 sm:h-12 sm:px-8 bg-[#131111] text-white font-medium rounded-lg 
                             transition-all duration-300 shadow-lg border border-gray-600 
                             hover:shadow-xl hover:bg-[#1b191d] flex items-center gap-3
                             disabled:opacity-50 cursor-pointer justify-center"
-                >
-                    {recalculating ? (
-                        <>
-                            <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></div>
-                            <span>Recalculating...</span>
-                        </>
-                    ) : (
-                        <>
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                                    d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"
-                                />
-                            </svg>
-                            <span>Recalculate</span>
-                        </>
-                    )}
-                </button>
-                <button
-                    onClick={() => setIsLoginModalOpen(true)}
-                    className="h-10 px-4 sm:h-12 sm:px-8 bg-[#131111] text-white font-medium rounded-lg 
-                            transition-all duration-300 shadow-lg border border-gray-600 
-                            hover:shadow-xl hover:bg-[#1b191d] flex items-center justify-center gap-3 cursor-pointer"
-                >
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        className="w-5 h-5"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke="currentColor"
-                        strokeWidth={2}
-                    >
-                        <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M12 11c.828 0 1.5.672 1.5 1.5v3a1.5 1.5 0 01-3 0v-3c0-.828.672-1.5 1.5-1.5zm6-2V7a6 6 0 10-12 0v2m12 0H6a2 2 0 00-2 2v7a2 2 0 002 2h12a2 2 0 002-2v-7a2 2 0 00-2-2z"
-                        />
-                    </svg>
+                            >
+                                {recalculating ? (
+                                    <>
+                                        <div className="animate-spin rounded-full h-5 w-5 border-2 border-white border-t-transparent"></div>
+                                        <span>Recalculating...</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                                                d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"
+                                            />
+                                        </svg>
+                                        <span>Recalculate</span>
+                                    </>
+                                )}
+                            </button>
+                        </div>
+                    </div>
+                )}
 
-                    <span>Login</span>
-                </button>
+                {/* Cryptocurrency Tracker Section */}
+                {activeSection === 'crypto' && (
+                    <div>
+
+                        {/* Error Alert */}
+                        {cryptoError && (
+                            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 flex items-center gap-3">
+                                <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400" />
+                                <div>
+                                    <p className="text-red-800 dark:text-red-300 font-medium">Error</p>
+                                    <p className="text-red-700 dark:text-red-400 text-sm">{cryptoError}</p>
+                                </div>
+                                <button
+                                    onClick={() => {
+                                        fetchCurrentPrices();
+                                        fetchChartHistory();
+                                    }}
+                                    className="ml-auto px-4 py-2 bg-red-100 dark:bg-red-900/40 text-red-700 dark:text-red-300 rounded hover:bg-red-200 dark:hover:bg-red-900/60 text-sm font-medium"
+                                >
+                                    Retry
+                                </button>
+                            </div>
+                        )}
+
+                        {/* Overall Portfolio Summary */}
+                        {(() => {
+                            const portfolioCoins = allCoinsPortfolio.filter(coin => coin.investedAmount && coin.investedQuantity);
+
+                            if (portfolioCoins.length > 0) {
+                                const totalInvested = portfolioCoins.reduce((sum, coin) => sum + (coin.investedAmount || 0), 0);
+                                const totalCurrentValue = portfolioCoins.reduce((sum, coin) => {
+                                    const currentValue = coin.currentPrice * (coin.investedQuantity || 0);
+                                    return sum + currentValue;
+                                }, 0);
+                                const totalProfitLoss = totalCurrentValue - totalInvested;
+                                const totalProfitLossPercentage = totalInvested > 0 ? (totalProfitLoss / totalInvested) * 100 : 0;
+                                const isOverallProfit = totalProfitLoss > 0;
+                                const isOverallLoss = totalProfitLoss < 0;
+
+                                const formatINR = (amount: number) => {
+                                    return new Intl.NumberFormat('en-IN', {
+                                        style: 'currency',
+                                        currency: 'INR',
+                                        minimumFractionDigits: 2,
+                                        maximumFractionDigits: 2,
+                                    }).format(amount);
+                                };
+
+                                return (
+                                    <div className="bg-gradient-to-br from-[#38343a] to-[#2d2a2f] rounded-xl p-8 border border-gray-700 shadow-2xl mb-6">
+                                        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                                            {/* Total Invested */}
+                                            <div className="bg-[#131111] rounded-lg p-5 border border-gray-700">
+                                                <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">
+                                                    Total Invested
+                                                </p>
+                                                <p className="text-2xl font-bold text-white">
+                                                    {formatINR(totalInvested)}
+                                                </p>
+                                            </div>
+
+                                            {/* Current Value */}
+                                            <div className="bg-[#131111] rounded-lg p-5 border border-gray-700">
+                                                <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">
+                                                    Current Value
+                                                </p>
+                                                <p className="text-2xl font-bold text-white">
+                                                    {formatINR(totalCurrentValue)}
+                                                </p>
+                                            </div>
+
+                                            {/* Total P/L */}
+                                            <div className={`
+                                            rounded-lg p-5 border
+                                            ${isOverallProfit ? 'bg-green-900/20 border-green-700/50' : ''}
+                                            ${isOverallLoss ? 'bg-red-900/20 border-red-700/50' : ''}
+                                            ${!isOverallProfit && !isOverallLoss ? 'bg-[#131111] border-gray-700' : ''}
+                                        `}>
+                                                <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">
+                                                    Total Profit/Loss
+                                                </p>
+                                                <p className={`
+                                                text-2xl font-bold
+                                                ${isOverallProfit ? 'text-green-400' : ''}
+                                                ${isOverallLoss ? 'text-red-400' : ''}
+                                                ${!isOverallProfit && !isOverallLoss ? 'text-gray-400' : ''}
+                                            `}>
+                                                    {totalProfitLoss > 0 ? '+' : ''}{formatINR(totalProfitLoss)}
+                                                </p>
+
+                                            </div>
+
+                                            {/* ROI Indicator */}
+                                            <div className="bg-[#131111] rounded-lg p-5 border border-gray-700">
+                                                <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">
+                                                    Return on Investment
+                                                </p>
+                                                <p className={`
+                                                text-2xl font-bold
+                                                ${isOverallProfit ? 'text-green-400' : ''}
+                                                ${isOverallLoss ? 'text-red-400' : ''}
+                                                ${!isOverallProfit && !isOverallLoss ? 'text-gray-400' : ''}
+                                            `}>
+                                                    {totalProfitLossPercentage > 0 ? '+' : ''}{totalProfitLossPercentage.toFixed(2)}%
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            }
+                            return null;
+                        })()}
+
+                        <div className="space-y-6">
+                            {/* Price Cards and Chart */}
+                            {priceData.length === 0 && !cryptoError && (
+                                <div className="bg-[#38343a] rounded-lg shadow-md p-12 text-center border border-gray-700">
+                                    <p className="text-gray-400 text-lg mb-2">
+                                        No coins available
+                                    </p>
+                                    <p className="text-gray-500 text-sm">
+                                        Add coins from the profile page to track their prices
+                                    </p>
+                                </div>
+                            )}
+
+                            {priceData.length > 0 && (
+                                <>
+                                    {/* Price Cards Grid */}
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                        {priceData.map((price) => (
+                                            <PriceCard key={price.symbol} priceData={price} />
+                                        ))}
+                                    </div>
+
+                                    {/* History Chart */}
+                                    {historyData.length === 0 || historyData.every(coin => !coin.data || coin.data.length === 0) ? (
+                                        <div className="bg-[#38343a] rounded-lg shadow-md p-12 flex flex-col items-center justify-center border border-gray-700">
+                                            <Loader2 className="w-12 h-12 animate-spin text-blue-400 mb-4" />
+                                            <p className="text-gray-400">No price history data available.</p>
+                                        </div>
+                                    ) : (
+                                        <div className="relative">
+                                            {chartLoading && (
+                                                <div className="absolute inset-0 bg-[#38343a]/80 rounded-lg flex items-center justify-center z-10 backdrop-blur-sm">
+                                                    <div className="flex flex-col items-center">
+                                                        <Loader2 className="w-8 h-8 animate-spin text-blue-400 mb-2" />
+                                                        <p className="text-sm text-gray-400">Updating prices...</p>
+                                                    </div>
+                                                </div>
+                                            )}
+                                            <HistoryChart
+                                                coinsHistory={historyData.filter(coin => coin.data && coin.data.length > 0)}
+                                                timeRange={timeRange}
+                                                onTimeRangeChange={handleTimeRangeChange}
+                                            />
+                                        </div>
+                                    )}
+                                </>
+                            )}
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     );

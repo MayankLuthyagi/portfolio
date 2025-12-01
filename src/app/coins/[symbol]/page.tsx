@@ -39,6 +39,11 @@ export default function CoinDetailsPage({ params }: { params: Promise<{ symbol: 
 
         try {
             const response = await fetch('/api/coins');
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
             const data = await response.json();
 
             if (data.success) {
@@ -62,6 +67,11 @@ export default function CoinDetailsPage({ params }: { params: Promise<{ symbol: 
 
         try {
             const response = await fetch(`/api/coins/${symbol}/price`);
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
             const data = await response.json();
 
             if (data.success) {
@@ -246,8 +256,8 @@ export default function CoinDetailsPage({ params }: { params: Promise<{ symbol: 
                                     key={range.value}
                                     onClick={() => setSelectedTimeRange(range.value)}
                                     className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${selectedTimeRange === range.value
-                                            ? 'bg-blue-600 text-white shadow-md'
-                                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                                        ? 'bg-blue-600 text-white shadow-md'
+                                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                                         }`}
                                 >
                                     {range.label}

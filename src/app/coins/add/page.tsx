@@ -23,6 +23,13 @@ export default function AddCoinPage() {
                 body: JSON.stringify({ symbol: symbol.toUpperCase() }),
             });
 
+            if (!response.ok) {
+                const data = await response.json().catch(() => ({ error: `HTTP error! status: ${response.status}` }));
+                setError(data.error || 'Failed to add coin');
+                setLoading(false);
+                return;
+            }
+
             const data = await response.json();
 
             if (!data.success) {

@@ -6,37 +6,55 @@ import { Coin, CoinCollection } from '@/src/lib/models/Coin';
 export async function POST(request: NextRequest) {
     try {
         const body = await request.json();
-        const { symbol } = body;
+        const { name, binanceId, coindcxSymbol, investedAmount, investedQuantity, investedPrice } = body;
 
-        if (!symbol || typeof symbol !== 'string') {
+        // Validate required fields
+        if (!name || !binanceId || !coindcxSymbol) {
             return NextResponse.json(
-                { success: false, error: 'Symbol is required' },
+                { success: false, error: 'Name, binanceId, and coindcxSymbol are required' },
                 { status: 400 }
             );
         }
 
-        // Convert to uppercase
-        const upperSymbol = symbol.toUpperCase().trim();
+        // Normalize values (store Binance symbol upper-cased in new field)
+        const upperCoindcxSymbol = coindcxSymbol.toUpperCase().trim();
+        const upperBinanceId = binanceId.toUpperCase().trim();
+        const trimmedName = name.trim();
 
         // Connect to database
         const { db } = await connectToDatabase();
 
-        // Check if coin already exists
-        const existingCoin = await db.collection<Coin>(CoinCollection).findOne({ symbol: upperSymbol });
+        // Check if coin already exists (by symbol stored in binanceId field)
+        const existingCoin = await db.collection<Coin>(CoinCollection).findOne({
+            binanceId: upperBinanceId
+        });
 
         if (existingCoin) {
             return NextResponse.json(
-                { success: false, error: 'Coin already exists' },
+                { success: false, error: 'Coin with this Binance ID already exists' },
                 { status: 409 }
             );
         }
 
         // Create new coin
         const newCoin: Coin = {
-            symbol: upperSymbol,
+            name: trimmedName,
+            binanceId: upperBinanceId,
+            coindcxSymbol: upperCoindcxSymbol,
             createdAt: new Date(),
             history: []
         };
+
+        // Add optional investment fields if provided
+        if (investedAmount !== undefined && investedAmount !== null && investedAmount !== '') {
+            newCoin.investedAmount = parseFloat(investedAmount);
+        }
+        if (investedQuantity !== undefined && investedQuantity !== null && investedQuantity !== '') {
+            newCoin.investedQuantity = parseFloat(investedQuantity);
+        }
+        if (investedPrice !== undefined && investedPrice !== null && investedPrice !== '') {
+            newCoin.investedPrice = parseFloat(investedPrice);
+        }
 
         const result = await db.collection<Coin>(CoinCollection).insertOne(newCoin);
 

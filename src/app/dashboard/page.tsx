@@ -80,6 +80,11 @@ export default function DashboardPage() {
         try {
             console.log('Loading sessions from database...');
             const res = await fetch('/api/chat-sessions');
+
+            if (!res.ok) {
+                throw new Error(`HTTP error! status: ${res.status}`);
+            }
+
             const data = await res.json();
 
             if (data.success && data.sessions) {
@@ -259,6 +264,11 @@ export default function DashboardPage() {
     const fetchModals = async () => {
         try {
             const res = await fetch("/api/modals");
+
+            if (!res.ok) {
+                throw new Error(`HTTP error! status: ${res.status}`);
+            }
+
             const data = await res.json();
             if (data.success) {
                 // Filter only active modals for the chat UI
@@ -367,6 +377,10 @@ export default function DashboardPage() {
                         webSearchEnabled: webSearchEnabled, // Send search preference
                     }),
                 });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
 
                 const data = await response.json();
 
