@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { Bot, Send, Loader2, ThumbsUp, ThumbsDown, Copy, ImagePlus, X, Search } from "lucide-react";
+import { Bot, Loader2, ThumbsUp, ThumbsDown, Copy, ImagePlus, X, Search, SendHorizontal } from "lucide-react";
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
@@ -59,12 +59,54 @@ export default function DashboardPage() {
     const [webSearchEnabled, setWebSearchEnabled] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const chatRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
-
+    const [isExpanded, setIsExpanded] = useState(false);
     // Chat session management
     const [sessions, setSessions] = useState<ChatSession[]>([]);
     const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
 
-    // All hamburger state and logic has been removed from here
+    // CSS for the black/dark scrollbar
+    const scrollbarStyles = `
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background-color: #52525b; /* zinc-600 */
+            border-radius: 10px;
+        }
+        /* Firefox fallback */
+        .custom-scrollbar {
+            scrollbar-width: thin;
+            scrollbar-color: #52525b transparent;
+        }
+    `;
+
+    const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+    const autoGrow = () => {
+        const el = textareaRef.current;
+        if (!el) return;
+
+        // Reset height to auto to correctly calculate scrollHeight
+        el.style.height = "auto";
+        
+        // Define max height (approx 3 lines + padding is roughly 90-100px)
+        const maxHeight = 100; 
+
+        if (el.scrollHeight > maxHeight) {
+            // If content is taller than max, cap it and show scrollbar
+            el.style.height = `${maxHeight}px`;
+            el.style.overflowY = "auto";
+        } else {
+            // Otherwise, let it grow and hide scrollbar
+            el.style.height = `${el.scrollHeight}px`;
+            el.style.overflowY = "hidden";
+        }
+
+        setIsExpanded(el.scrollHeight > el.clientHeight);
+    };
 
     useEffect(() => {
         const initializeDashboard = async () => {
@@ -80,11 +122,6 @@ export default function DashboardPage() {
         try {
             console.log('Loading sessions from database...');
             const res = await fetch('/api/chat-sessions');
-
-            if (!res.ok) {
-                throw new Error(`HTTP error! status: ${res.status}`);
-            }
-
             const data = await res.json();
 
             if (data.success && data.sessions) {
@@ -264,11 +301,6 @@ export default function DashboardPage() {
     const fetchModals = async () => {
         try {
             const res = await fetch("/api/modals");
-
-            if (!res.ok) {
-                throw new Error(`HTTP error! status: ${res.status}`);
-            }
-
             const data = await res.json();
             if (data.success) {
                 // Filter only active modals for the chat UI
@@ -348,6 +380,13 @@ export default function DashboardPage() {
         }
         setIsSending(true);
 
+        // Reset textarea height after sending
+        if (textareaRef.current) {
+            textareaRef.current.style.height = 'auto';
+            textareaRef.current.style.overflowY = 'hidden';
+            setIsExpanded(false);
+        }
+
         setTimeout(() => {
             modals.forEach((modal) => scrollToBottom(modal._id));
         }, 100);
@@ -377,10 +416,6 @@ export default function DashboardPage() {
                         webSearchEnabled: webSearchEnabled, // Send search preference
                     }),
                 });
-
-                if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
-                }
 
                 const data = await response.json();
 
@@ -516,8 +551,6 @@ export default function DashboardPage() {
         });
     };
 
-    // toggleModalStatus, navigateToProfile, and handleLogout have been REMOVED
-
     // Get provider logo based on provider name
     const getProviderLogo = (provider: string) => {
         const providerLower = provider.toLowerCase();
@@ -529,13 +562,14 @@ export default function DashboardPage() {
             'perplexity ai': '/logo/perplexityai.png',
             'zhipu ai': '/logo/zhipuai.png',
             'moonshot ai': '/logo/moonshotai.png',
-            'mistral ai': '/logo/mistralai.png'
+            'mistral ai': '/logo/mistralai.png',
+            'xai': '/logo/grok.png',
         };
         return logoMap[providerLower] || null;
     };
 
     return (
-        <div className="flex h-screen justify-center bg-gray-100 dark:bg-zinc-900 font-sans">
+        <div className="flex h-screen justify-center bg-zinc-900 font-sans text-white">
             <div className="w-full items-start relative">
                 {/* Floating Hamburger Menu - Top Right */}
                 <div className="absolute top-2 right-2 z-30">
@@ -554,16 +588,15 @@ export default function DashboardPage() {
 
                     {/* Scrollable chat section */}
                     <div
-                        className="w-full h-full bg-black flex space-x-1 border-b border-gray-300 dark:border-gray-600 overflow-x-auto horizontal-scrollbar"
+                        className="w-full h-full bg-black flex space-x-1 border-b border-zinc-700 overflow-x-auto horizontal-scrollbar"
                     >
                         {loading ? (
                             <div className="w-full h-full flex items-center justify-center text-gray-400">
-                                <p>Loading AI modals...</p>
+                                <p className="text-xs sm:text-sm xl:text-base">Loading AI modals...</p>
                             </div>
                         ) : modals.length > 0 ? (
                             modals.map((modal) => {
                                 // Calculate dynamic width based on number of modals
-                                // If modals can fit without scrolling, expand them to fill the screen
                                 const getModalWidthClass = () => {
                                     const modalCount = modals.length;
                                     if (modalCount === 1) return "w-full";
@@ -576,10 +609,10 @@ export default function DashboardPage() {
                                 return (
                                     <div
                                         key={modal._id}
-                                        className={`${getModalWidthClass()} min-w-[400px] h-full border-r border-gray-300 bg-white dark:bg-zinc-800 flex-shrink-0 flex flex-col`}
+                                        className={`${getModalWidthClass()} min-w-[400px] h-full border-r border-zinc-700 bg-zinc-800 flex-shrink-0 flex flex-col`}
                                     >
                                         {/* Modal Header */}
-                                        <div className="p-3 border-b border-gray-200 dark:border-zinc-700 bg-gray-50 dark:bg-zinc-900">
+                                        <div className="p-3 border-b border-zinc-700 bg-zinc-900">
                                             <div className="flex items-center gap-2">
                                                 {getProviderLogo(modal.provider) ? (
                                                     <img
@@ -588,10 +621,10 @@ export default function DashboardPage() {
                                                         className="h-6 w-6 object-contain rounded"
                                                     />
                                                 ) : (
-                                                    <Bot className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                                                    <Bot className="h-5 w-5 text-blue-400" />
                                                 )}
                                                 <div className="flex-1">
-                                                    <h3 className="font-semibold text-sm text-gray-900 dark:text-gray-100">
+                                                    <h3 className="font-semibold text-gray-100 text-sm sm:text-lg xl:text-xl">
                                                         {modal.name}
                                                     </h3>
                                                 </div>
@@ -617,9 +650,9 @@ export default function DashboardPage() {
                                                         className={`flex flex-col ${msg.role === "user" ? "items-end" : "items-start"}`}
                                                     >
                                                         <div
-                                                            className={`max-w-[95%] rounded-lg px-3 py-2 text-sm ${msg.role === "user"
+                                                            className={`max-w-[95%] rounded-lg px-3 py-2 text-xs sm:text-sm xl:text-base break-words overflow-hidden ${msg.role === "user"
                                                                 ? "bg-blue-600 text-white"
-                                                                : "bg-gray-200 dark:bg-zinc-700 text-gray-900 dark:text-gray-100"
+                                                                : "bg-zinc-700 text-gray-100"
                                                                 }`}
                                                         >
                                                             {msg.role === "user" ? (
@@ -631,10 +664,10 @@ export default function DashboardPage() {
                                                                             className="max-w-full rounded mb-2 max-h-60 object-contain"
                                                                         />
                                                                     )}
-                                                                    <pre className="whitespace-pre-wrap font-sans">{msg.content}</pre>
+                                                                    <pre className="whitespace-pre-wrap font-sans break-words">{msg.content}</pre>
                                                                 </>
                                                             ) : (
-                                                                <div className="prose prose-sm dark:prose-invert max-w-none prose-p:my-2 prose-headings:my-2 prose-ul:my-1 prose-ol:my-1 prose-li:my-0.5 prose-table:my-2">
+                                                                <div className="prose prose-invert prose-sm max-w-none prose-p:my-2 prose-headings:my-2 prose-ul:my-1 prose-ol:my-1 prose-li:my-0.5 prose-table:my-2 break-words">
                                                                     <ReactMarkdown remarkPlugins={[remarkGfm]}>
                                                                         {msg.content}
                                                                     </ReactMarkdown>
@@ -647,7 +680,7 @@ export default function DashboardPage() {
                                                             <div className="flex gap-1 mt-1 mr-2">
                                                                 <button
                                                                     onClick={() => copyResponseToClipboard(msg.content)}
-                                                                    className="p-1 rounded hover:bg-gray-200 dark:hover:bg-zinc-600 transition-colors text-gray-400 dark:text-gray-500"
+                                                                    className="p-1 rounded hover:bg-zinc-600 transition-colors text-gray-500"
                                                                     title="Copy message"
                                                                 >
                                                                     <Copy className="h-3.5 w-3.5" />
@@ -661,9 +694,9 @@ export default function DashboardPage() {
                                                                 <div className="flex gap-1">
                                                                     <button
                                                                         onClick={() => handleFeedback(modal._id, idx, 'like')}
-                                                                        className={`p-1 rounded hover:bg-gray-200 dark:hover:bg-zinc-600 transition-colors ${msg.feedback === 'like'
-                                                                            ? 'text-blue-600 dark:text-blue-400'
-                                                                            : 'text-gray-400 dark:text-gray-500'
+                                                                        className={`p-1 rounded hover:bg-zinc-600 transition-colors ${msg.feedback === 'like'
+                                                                            ? 'text-blue-400'
+                                                                            : 'text-gray-500'
                                                                             }`}
                                                                         title="Like this response"
                                                                     >
@@ -671,9 +704,9 @@ export default function DashboardPage() {
                                                                     </button>
                                                                     <button
                                                                         onClick={() => handleFeedback(modal._id, idx, 'dislike')}
-                                                                        className={`p-1 rounded hover:bg-gray-200 dark:hover:bg-zinc-600 transition-colors ${msg.feedback === 'dislike'
-                                                                            ? 'text-red-600 dark:text-red-400'
-                                                                            : 'text-gray-400 dark:text-gray-500'
+                                                                        className={`p-1 rounded hover:bg-zinc-600 transition-colors ${msg.feedback === 'dislike'
+                                                                            ? 'text-red-400'
+                                                                            : 'text-gray-500'
                                                                             }`}
                                                                         title="Dislike this response"
                                                                     >
@@ -681,7 +714,7 @@ export default function DashboardPage() {
                                                                     </button>
                                                                     <button
                                                                         onClick={() => copyResponseToClipboard(msg.content)}
-                                                                        className="p-1 rounded hover:bg-gray-200 dark:hover:bg-zinc-600 transition-colors text-gray-400 dark:text-gray-500"
+                                                                        className="p-1 rounded hover:bg-zinc-600 transition-colors text-gray-500"
                                                                         title="Copy response"
                                                                     >
                                                                         <Copy className="h-3.5 w-3.5" />
@@ -692,7 +725,7 @@ export default function DashboardPage() {
                                                     </div>
                                                 ))
                                             ) : (
-                                                <div className="h-full flex items-center justify-center text-gray-400 dark:text-gray-500 text-sm">
+                                                <div className="h-full flex items-center justify-center text-gray-500 text-[10px] sm:text-xs xl:text-sm">
                                                     <p>Start chatting with {modal.name}</p>
                                                 </div>
                                             )}
@@ -703,8 +736,8 @@ export default function DashboardPage() {
                         ) : (
                             <div className="w-full h-full flex flex-col items-center justify-center text-gray-400">
                                 <Bot className="h-16 w-16 mb-4 text-gray-500" />
-                                <p className="text-lg mb-2">No active AI modals</p>
-                                <p className="text-sm">Enable modals from the menu or add new ones in your profile</p>
+                                <p className="mb-2 text-xs sm:text-sm xl:text-lg">No active AI modals</p>
+                                <p className="text-[10px] sm:text-xs xl:text-sm">Enable modals from the menu or add new ones in your profile</p>
                             </div>
                         )}
                     </div>
@@ -712,7 +745,7 @@ export default function DashboardPage() {
                 </div>
 
                 {/* Bottom input bar */}
-                <div className="w-full h-1/6 bg-black p-3 sm:p-4 md:p-6 justify-center flex items-center border-t border-gray-300 dark:border-gray-600">
+                <div className="w-full h-1/6 bg-black p-3 sm:p-4 md:p-6 justify-center flex items-center border-t border-zinc-700">
                     <div className="w-full max-w-4xl flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3">
                         {/* Image Preview - Compact thumbnail */}
                         {imagePreview && (
@@ -746,10 +779,10 @@ export default function DashboardPage() {
                             onClick={() => setWebSearchEnabled(!webSearchEnabled)}
                             disabled={isSending || modals.length === 0}
                             className={`p-2 sm:p-3 rounded-full transition-all flex-shrink-0 cursor-pointer ${webSearchEnabled
-                                ? 'bg-[#131111] text-white hover:bg-black'
-                                : 'bg-[#38343a] text-white hover:bg-[#4a4750]'
-                                } disabled:bg-gray-500 disabled:cursor-not-allowed`}
-                            title={webSearchEnabled ? "Web search enabled" : "Enable web search"}
+                                ? 'bg-blue-800 text-white'
+                                : 'bg-[#38343a] text-white'
+                                } disabled:bg-zinc-700 disabled:cursor-not-allowed`}
+                            title={webSearchEnabled ? "Web search on" : "Web search off"}
                         >
                             <Search className="h-5 w-5 sm:h-6 sm:w-6" />
                         </button>
@@ -758,34 +791,68 @@ export default function DashboardPage() {
                         <button
                             onClick={triggerImageUpload}
                             disabled={isSending || modals.length === 0}
-                            className="p-2 sm:p-3 rounded-full bg-[#38343a] text-white hover:bg-[#4a4750] disabled:bg-gray-500 cursor-pointer transition-all flex-shrink-0"
+                            className="p-2 sm:p-3 rounded-full bg-[#38343a] text-white hover:bg-[#4a4750] disabled:bg-zinc-700 cursor-pointer transition-all flex-shrink-0"
                             title="Upload image"
                         >
                             <ImagePlus className="h-5 w-5 sm:h-6 sm:w-6" />
                         </button>
 
-                        <input
-                            className="flex-1 min-w-0 py-2 px-4 sm:py-3 sm:px-6 rounded-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-zinc-800 text-gray-900 dark:text-gray-100 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-blue-500"
-                            type="text"
+                        <style>{scrollbarStyles}</style>
+
+                        <textarea
+                            ref={textareaRef}
+                            className={`flex-1 min-w-0 py-2 px-4 sm:py-3 sm:px-6 
+                                border border-zinc-600 
+                                bg-zinc-800 
+                                text-white 
+                                text-xs sm:text-sm xl:text-base focus:outline-none focus:ring-2 focus:ring-blue-500 
+                                transition-all duration-150 custom-scrollbar
+                                ${isExpanded ? "rounded-xl" : "rounded-full"}`}
+
                             placeholder={
                                 modals.length > 0
                                     ? `Send to ${modals.length} AI modal${modals.length > 1 ? "s" : ""}...`
                                     : "No active modals..."
                             }
+
                             value={inputValue}
-                            onChange={(e) => setInputValue(e.target.value)}
-                            onKeyPress={handleKeyPress}
+                            onChange={(e) => {
+                                setInputValue(e.target.value);
+                                autoGrow();
+                            }}
+
+                            onKeyDown={(e) => {
+                                if (e.key === "Enter" && !e.shiftKey) {
+                                    e.preventDefault();
+                                    handleKeyPress(e as any);
+                                }
+                                if (e.key === "Enter" && e.shiftKey) {
+                                    e.preventDefault();
+                                    setInputValue((prev) => prev + "\n");
+                                    // Trigger autoGrow after state update
+                                    setTimeout(autoGrow, 0);
+                                }
+                            }}
+
                             disabled={isSending || modals.length === 0}
+                            rows={1}
+                            style={{ 
+                                maxHeight: "100px", 
+                                overflowY: "hidden",
+                                resize: "none"
+                            }}
                         />
+
                         <button
                             onClick={sendToAllModals}
                             disabled={isSending || !inputValue.trim() || modals.length === 0}
-                            className="p-2 sm:p-3 rounded-full bg-[#4a4750] text-white hover:bg-[#4a4750] disabled:bg-[#38343a] cursor-pointer transition-all flex-shrink-0"
+                            className="p-2 sm:p-3 rounded-full bg-[#4a4750] text-white hover:bg-[#5a5760] cursor-pointer transition-all flex-shrink-0 disabled:bg-zinc-700 disabled:cursor-not-allowed"
+                            title="Send message"
                         >
                             {isSending ? (
                                 <Loader2 className="h-5 w-5 sm:h-6 sm:w-6 animate-spin" />
                             ) : (
-                                <Send className="h-5 w-5 sm:h-6 sm:w-6" />
+                                <SendHorizontal  className="h-5 w-5 sm:h-6 sm:w-6" />
                             )}
                         </button>
                     </div>
