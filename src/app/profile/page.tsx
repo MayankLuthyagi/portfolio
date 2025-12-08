@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Key, Plus, Save, Trash2, Loader2, RefreshCw, Edit, X, TrendingUp } from "lucide-react";
+import { Key, Plus, Save, Trash2, Loader2, RefreshCw, Edit, X, TrendingUp, Calendar } from "lucide-react";
 import { useRouter } from 'next/navigation';
 import SideMenu from "../components/SideMenu"; // Adjust this path if needed
 interface ProviderTemplate {
@@ -73,7 +73,10 @@ export default function ProfilePage() {
     const [editingCoin, setEditingCoin] = useState<Coin | null>(null);
     const [adding, setAdding] = useState(false);
     const [coinError, setCoinError] = useState('');
-    const [activeTab, setActiveTab] = useState<'providers' | 'coins'>('providers');
+    const [activeTab, setActiveTab] = useState<'providers' | 'coins' | 'bookings'>('providers');
+
+    // Booking states
+    const [bookings, setBookings] = useState<any[]>([]);
 
     useEffect(() => {
         fetchData();
@@ -85,11 +88,12 @@ export default function ProfilePage() {
 
     const fetchData = async () => {
         try {
-            const [providersRes, configsRes, modalsRes, coinsRes] = await Promise.all([
+            const [providersRes, configsRes, modalsRes, coinsRes, bookingsRes] = await Promise.all([
                 fetch("/api/providers"),
                 fetch("/api/provider-configs"),
                 fetch("/api/modals"),
                 fetch("/api/coins"),
+                fetch("/api/bookings"),
             ]);
 
             // Check if all responses are OK
@@ -101,11 +105,13 @@ export default function ProfilePage() {
             const configsData = await configsRes.json();
             const modalsData = await modalsRes.json();
             const coinsData = await coinsRes.json();
+            const bookingsData = bookingsRes.ok ? await bookingsRes.json() : { bookings: [] };
 
             setProviders(providersData.providers || []);
             setProviderConfigs(configsData.configs || []);
             setModals(modalsData.modals || []);
             setCoins(coinsData.coins || []);
+            setBookings(bookingsData.bookings || []);
         } catch (error) {
             console.error("Error fetching data:", error);
         } finally {
@@ -471,26 +477,38 @@ export default function ProfilePage() {
                 </div>
                 {/* Tab Navigation */}
                 <div className="mb-6 border-b border-gray-200 dark:border-zinc-700">
-                    <div className="flex gap-4">
-                        <button
-                            onClick={() => setActiveTab('providers')}
-                            className={`px-4 py-3 font-medium transition-colors border-b-2 ${activeTab === 'providers'
-                                ? 'border-blue-500 text-blue-600 dark:text-blue-400'
-                                : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
-                                }`}
-                        >
-                            AI Providers
-                        </button>
-                        <button
-                            onClick={() => setActiveTab('coins')}
-                            className={`px-4 py-3 font-medium transition-colors border-b-2 flex items-center gap-2 ${activeTab === 'coins'
-                                ? 'border-blue-500 text-blue-600 dark:text-blue-400'
-                                : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
-                                }`}
-                        >
-                            <TrendingUp className="w-4 h-4" />
-                            Cryptocurrency Tracker
-                        </button>
+                    <div className="flex gap-4 justify-between items-center">
+                        <div className="flex gap-4">
+                            <button
+                                onClick={() => setActiveTab('providers')}
+                                className={`px-4 py-3 font-medium transition-colors border-b-2 ${activeTab === 'providers'
+                                    ? 'border-blue-500 text-blue-600 dark:text-blue-400'
+                                    : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+                                    }`}
+                            >
+                                AI Providers
+                            </button>
+                            <button
+                                onClick={() => setActiveTab('coins')}
+                                className={`px-4 py-3 font-medium transition-colors border-b-2 flex items-center gap-2 ${activeTab === 'coins'
+                                    ? 'border-blue-500 text-blue-600 dark:text-blue-400'
+                                    : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+                                    }`}
+                            >
+                                <TrendingUp className="w-4 h-4" />
+                                Cryptocurrency Tracker
+                            </button>
+                            <button
+                                onClick={() => setActiveTab('bookings')}
+                                className={`px-4 py-3 font-medium transition-colors border-b-2 flex items-center gap-2 ${activeTab === 'bookings'
+                                    ? 'border-blue-500 text-blue-600 dark:text-blue-400'
+                                    : 'border-transparent text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
+                                    }`}
+                            >
+                                <Calendar className="w-4 h-4" />
+                                Booked Meetings
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -1104,6 +1122,120 @@ export default function ProfilePage() {
                             )}
                         </div>
                     </>
+                )}
+
+                {/* Booked Meetings Tab */}
+                {activeTab === 'bookings' && (
+                    <div className="bg-white dark:bg-zinc-800 rounded-lg shadow-md p-6">
+                        <h2 className="text-2xl font-semibold text-gray-900 dark:text-gray-100 mb-6">
+                            My Booked Meetings
+                        </h2>
+                        {bookings.length === 0 ? (
+                            <div className="text-center py-12">
+                                <Calendar className="w-16 h-16 mx-auto text-gray-300 dark:text-gray-600 mb-4" />
+                                <p className="text-gray-600 dark:text-gray-400 mb-2">No bookings yet</p>
+                                <p className="text-sm text-gray-500 dark:text-gray-500">Your consultation bookings will appear here</p>
+                            </div>
+                        ) : (
+                            <div className="space-y-4">
+                                {bookings.map((booking) => {
+                                    const inquiryTypeLabels: { [key: string]: string } = {
+                                        'personal-portfolio': 'Personal Portfolio',
+                                        'business-portfolio': 'Business Portfolio',
+                                        'saas-product': 'SaaS Product',
+                                        'e-commerce': 'E-Commerce',
+                                        'landing-page': 'Landing Page',
+                                        'cloud-management': 'Cloud Management',
+                                        'digital-marketing': 'Digital Marketing',
+                                        'other': 'Other',
+                                    };
+
+                                    const statusColors: { [key: string]: string } = {
+                                        'pending': 'bg-yellow-100 dark:bg-yellow-900/20 text-yellow-800 dark:text-yellow-400',
+                                        'confirmed': 'bg-green-100 dark:bg-green-900/20 text-green-800 dark:text-green-400',
+                                        'completed': 'bg-blue-100 dark:bg-blue-900/20 text-blue-800 dark:text-blue-400',
+                                        'cancelled': 'bg-red-100 dark:bg-red-900/20 text-red-800 dark:text-red-400',
+                                    };
+
+                                    return (
+                                        <div
+                                            key={booking._id}
+                                            className="border border-gray-200 dark:border-zinc-700 rounded-lg p-6 hover:shadow-md transition-shadow"
+                                        >
+                                            <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
+                                                <div className="flex-1">
+                                                    <div className="flex items-center gap-3 mb-3">
+                                                        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                                                            {booking.name}
+                                                        </h3>
+                                                        <span className={`px-3 py-1 rounded-full text-xs font-medium ${statusColors[booking.status] || statusColors.pending}`}>
+                                                            {booking.status.charAt(0).toUpperCase() + booking.status.slice(1)}
+                                                        </span>
+                                                    </div>
+
+                                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                                                        <div>
+                                                            <span className="text-gray-500 dark:text-gray-400">Email:</span>
+                                                            <span className="ml-2 text-gray-900 dark:text-gray-100">{booking.email}</span>
+                                                        </div>
+                                                        <div>
+                                                            <span className="text-gray-500 dark:text-gray-400">Contact:</span>
+                                                            <span className="ml-2 text-gray-900 dark:text-gray-100">{booking.contactNumber}</span>
+                                                        </div>
+                                                        <div>
+                                                            <span className="text-gray-500 dark:text-gray-400">Service:</span>
+                                                            <span className="ml-2 text-gray-900 dark:text-gray-100">{inquiryTypeLabels[booking.inquiryType]}</span>
+                                                        </div>
+                                                        <div>
+                                                            <span className="text-gray-500 dark:text-gray-400">Date:</span>
+                                                            <span className="ml-2 text-gray-900 dark:text-gray-100">
+                                                                {new Date(booking.meetingDate).toLocaleDateString('en-US', {
+                                                                    month: 'short',
+                                                                    day: 'numeric',
+                                                                    year: 'numeric'
+                                                                })}
+                                                            </span>
+                                                        </div>
+                                                        <div>
+                                                            <span className="text-gray-500 dark:text-gray-400">Time:</span>
+                                                            <span className="ml-2 text-gray-900 dark:text-gray-100">{booking.meetingTime}</span>
+                                                        </div>
+                                                        <div>
+                                                            <span className="text-gray-500 dark:text-gray-400">Booked:</span>
+                                                            <span className="ml-2 text-gray-900 dark:text-gray-100">
+                                                                {new Date(booking.createdAt).toLocaleDateString('en-US', {
+                                                                    month: 'short',
+                                                                    day: 'numeric'
+                                                                })}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+
+                                                    {booking.message && (
+                                                        <div className="mt-3 pt-3 border-t border-gray-200 dark:border-zinc-700">
+                                                            <span className="text-gray-500 dark:text-gray-400 text-sm">Message:</span>
+                                                            <p className="text-sm text-gray-700 dark:text-gray-300 mt-1">{booking.message}</p>
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                <div className="flex flex-col gap-2">
+                                                    <a
+                                                        href={booking.meetLink}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-center text-sm font-medium whitespace-nowrap"
+                                                    >
+                                                        Join Meeting
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </div>
                 )}
             </div>
         </div>
