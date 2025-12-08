@@ -29,7 +29,7 @@ export default function MapClient({
 }) {
     const containerRef = useRef<HTMLDivElement | null>(null);
     const mapRef = useRef<L.Map | null>(null);
-    
+
     // Changed ref to Record to easily access specific markers by ID
     const markersRef = useRef<Record<number, L.CircleMarker>>({});
 
@@ -79,11 +79,17 @@ export default function MapClient({
             });
 
             marker.on('click', () => onMarkerClick(id));
-            marker.on('mouseover', () => onMarkerHover(id));
-            marker.on('mouseout', () => onMarkerHover(null));
+            marker.on('mouseover', () => {
+                console.log('Marker hover:', id); // Debug log
+                onMarkerHover(id);
+            });
+            marker.on('mouseout', () => {
+                console.log('Marker mouseout'); // Debug log
+                onMarkerHover(3); // Return to default marker (3) instead of null
+            });
 
             marker.addTo(map);
-            
+
             // Store reference by ID
             markersRef.current[id] = marker;
         });

@@ -11,61 +11,43 @@ export default function Project() {
     const projects = [
         {
             id: 1,
-            title: "E-Commerce Dash",
-            description: "Admin dashboard for managing products.",
-            category: "Web App",
-            image: "/projects/p1.gif",
+            title: "Omni",
+            description: "Multi AI-powered chatbot platform.",
+            category: "SaaS",
+            image: "/project_thumnails/omni.png",
             status: "Completed",
-            link: "#"
+            link: "https://omni-multi-ai-bot.vercel.app"
         },
         {
             id: 2,
-            title: "SaaS Landing",
-            description: "Modern landing page for SaaS.",
-            category: "Landing Page",
-            image: "/projects/p2.gif",
+            title: "Wonderplast SEO",
+            description: "SEO for Wonderplast India.",
+            category: "SEO",
+            image: "/project_thumnails/wonderplast_seo.png",
             status: "Completed",
-            link: "#"
+            link: "https://www.wonderplast.in/"
         },
         {
             id: 3,
-            title: "AI Chat Interface",
-            description: "Multi-model AI chat application.",
-            category: "AI/ML",
-            image: "/projects/p3.gif",
-            status: "In Progress",
+            title: "Schedular",
+            description: "Email scheduling web app.",
+            category: "Web App",
+            image: "/project_thumnails/schedular.png",
+            status: "Completed",
             link: "#"
         },
         {
             id: 4,
-            title: "Crypto Wallet",
-            description: "Digital wallet for crypto.",
-            category: "Web App",
-            image: "/projects/p4.gif",
-            status: "Completed",
-            link: "#"
-        },
-        {
-            id: 5,
-            title: "Portfolio 3D",
-            description: "Interactive 3D map visualization.",
+            title: "NTA Portfolio",
+            description: "Portfolio for New Tech Industries.",
             category: "Portfolio",
-            image: "/projects/p5.gif",
+            image: "/project_thumnails/nta_portfolio.png",
             status: "Completed",
             link: "#"
         },
-        {
-            id: 6,
-            title: "Business System",
-            description: "CRM and inventory features.",
-            category: "Web App",
-            image: "/projects/p1.gif",
-            status: "In Progress",
-            link: "#"
-        }
     ];
 
-    const categories = ["All", "Web App", "Landing Page", "AI/ML", "Portfolio"];
+    const categories = ["All", "Web App", "SEO", "SaaS", "Portfolio"];
 
     // Calculate counts for the badges
     const getCategoryCount = (cat : string) => {
