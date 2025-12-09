@@ -11,8 +11,8 @@ export default function Home() {
             <div className="flex justify-end p-2">
                 <SideMenu />
             </div>
-            {/* Provider Statistics Section */}
-            <section className="max-w-7xl mx-auto px-4 pt-12 pb-4">
+            {/* Provider Statistics Section (full width) */}
+            <section className="w-full px-4 sm:px-8 pt-12 pb-4">
                 <ProviderStats />
             </section>
         </div>

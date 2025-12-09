@@ -41,18 +41,11 @@ export default function ProfileSidebar({ profileData, onBook }: Props) {
                 </div>
 
                 <div className="flex flex-col gap-3 text-zinc-400 items-center md:items-start">
-                    <div className="flex items-center gap-2">{profileData.location}</div>
+                    <div className="flex items-center gap-2">- {profileData.location}</div>
                     <div className="flex items-center gap-2 hover:text-white transition-colors cursor-pointer">
-                        {profileData.email}
+                        - {profileData.email}
                     </div>
                 </div>
-
-                <button
-                    onClick={onBook}
-                    className="mt-8 px-8 py-3 bg-white text-black font-semibold rounded-lg hover:bg-zinc-200 transition-all w-full sm:w-auto"
-                >
-                    Book a Call
-                </button>
             </div>
         </div>
     );

@@ -14,7 +14,7 @@ export default function MyProfile() {
         name: "Mayank Luthyagi",
         role: "Full Stack Developer",
         email: "info@mayankluthyagi.com",
-        location: "India",
+        location: "Delhi NCR, India",
         oneLiner:
             "Building fast, end-to-end web apps with Next.js, Node.js, Spring Boot, and PHP frameworks.",
         about:
@@ -24,10 +24,10 @@ export default function MyProfile() {
             "Available for: portfolio & business websites, e-commerce, SaaS dashboards, automation tools, and cloud deployment.",
 
         skillGroups: {
-            Frontend: ["React", "Next.js", "Tailwind CSS", "Dashboard UIs", "Landing Pages"],
-            Backend: ["Node.js", "PHP (Laravel, CakePHP)", "REST APIs", "Schedulers"],
-            Database: ["SQL (MySQL/Postgres)", "Schema Design", "Relations"],
-            "Cloud & DevOps": ["Vercel", "Netlify", "AWS (EC2/S3)", "CI/CD"],
+            Frontend: ["React.js", "Next.js", "Tailwind CSS", "HTML", "JavaScript", "TypeScript"],
+            Backend: ["Next.js", "Node.js", "PHP (Laravel, CakePHP)", "REST APIs", "Spring Boot"],
+            Database: ["SQL (MySQL/Postgres)", "Schema Design", "MongoDB", "Redis"],
+            "Cloud & DevOps": ["Vercel", "Netlify", "AWS (EC2/S3)", "CI/CD", "Docker"],
             Tools: ["GitHub", "Notion", "JSON Tools", "Figma"],
         },
 

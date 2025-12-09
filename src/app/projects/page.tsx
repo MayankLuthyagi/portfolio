@@ -30,8 +30,8 @@ export default function Project() {
         {
             id: 3,
             title: "Schedular",
-            description: "Email scheduling web app.",
-            category: "Web App",
+            description: "Email scheduling SaaS.",
+            category: "SaaS",
             image: "/project_thumnails/schedular.png",
             status: "Completed",
             link: "#"
@@ -43,11 +43,11 @@ export default function Project() {
             category: "Portfolio",
             image: "/project_thumnails/nta_portfolio.png",
             status: "Completed",
-            link: "#"
+            link: "https://varun-p1-nti.vercel.app"
         },
     ];
 
-    const categories = ["All", "Web App", "SEO", "SaaS", "Portfolio"];
+    const categories = ["All", "SEO", "SaaS", "Portfolio"];
 
     // Calculate counts for the badges
     const getCategoryCount = (cat : string) => {
@@ -108,6 +108,7 @@ export default function Project() {
                     {filteredProjects.map((project) => (
                         <a
                             href={project.link}
+                            target="_blank"
                             key={project.id}
                             className="group relative block bg-[#1A1B1C] border border-white/5 rounded-[24px] overflow-hidden hover:border-white/10 transition-all duration-500"
                         >
