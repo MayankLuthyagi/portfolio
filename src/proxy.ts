@@ -29,11 +29,6 @@ export function proxy(request: NextRequest) {
         return NextResponse.redirect(loginUrl);
     }
 
-    // If logged in and trying to access login page, redirect to dashboard
-    if (pathname === '/' && sessionCookie) {
-        return NextResponse.redirect(new URL('/dashboard', request.url));
-    }
-
     return NextResponse.next();
 }
 
