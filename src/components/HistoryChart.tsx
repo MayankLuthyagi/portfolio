@@ -242,6 +242,11 @@ export default function HistoryChart({ coinsHistory, timeRange, onTimeRangeChang
 
     const chartData = getChartData();
 
+    // Check if we have valid data points
+    const hasValidData = chartData.datasets.some(dataset =>
+        dataset.data && dataset.data.some(point => point !== null && point !== undefined)
+    );
+
     return (
         <div className="bg-white dark:bg-zinc-800 rounded-lg shadow-md p-6">
             {/* Time Range Selector */}
@@ -265,8 +270,15 @@ export default function HistoryChart({ coinsHistory, timeRange, onTimeRangeChang
 
             {/* Chart */}
             <div className="h-96">
-                {isMounted && chartData.datasets.length > 0 && (
+                {isMounted && hasValidData ? (
                     <Line data={chartData} options={chartOptions} />
+                ) : (
+                    <div className="flex items-center justify-center h-full">
+                        <p className="text-gray-500 dark:text-gray-400 text-center">
+                            {!isMounted ? 'Loading chart...' : 'No price history data available.'}
+                            {!isMounted ? '' : ' Please try a different time range or check your connection.'}
+                        </p>
+                    </div>
                 )}
             </div>
         </div>

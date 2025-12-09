@@ -1,59 +1,90 @@
-import nodemailer from 'nodemailer';
-
 interface EmailOptions {
-    to: string;
-    subject: string;
-    html: string;
+  to: string | string[];
+  subject: string;
+  html: string;
+  from?: { email: string; name: string };
 }
 
-// Create transporter - Configure with your email service
-const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST || 'smtp.gmail.com',
-    port: parseInt(process.env.SMTP_PORT || '587'),
-    secure: false, // true for 465, false for other ports
-    auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
-    },
-});
+/**
+ * Send email using Brevo (formerly Sendinblue) API
+ * @param to - Email recipient(s)
+ * @param subject - Email subject
+ * @param html - HTML content
+ * @param from - Sender details (default: contact@mayankluthyagi.com)
+ */
+export async function sendEmail({ to, subject, html, from }: EmailOptions) {
+  try {
+    const brevoApiKey = process.env.BREVO_API_KEY;
 
-export async function sendEmail({ to, subject, html }: EmailOptions) {
-    try {
-        const info = await transporter.sendMail({
-            from: `"Mayank Luthyagi" <${process.env.SMTP_USER}>`,
-            to,
-            subject,
-            html,
-        });
-        console.log('Email sent: %s', info.messageId);
-        return { success: true, messageId: info.messageId };
-    } catch (error) {
-        console.error('Error sending email:', error);
-        return { success: false, error };
+    if (!brevoApiKey) {
+      throw new Error('BREVO_API_KEY is not configured in environment variables');
     }
+
+    // Format recipients
+    const recipients = Array.isArray(to)
+      ? to.map(email => ({ email }))
+      : [{ email: to }];
+
+    // Default sender
+    const sender = from || {
+      email: 'contact@mayankluthyagi.com',
+      name: 'Mayank Luthyagi'
+    };
+
+    // Brevo API request
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: {
+        'accept': 'application/json',
+        'api-key': brevoApiKey,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        sender: sender,
+        to: recipients,
+        subject: subject,
+        htmlContent: html,
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      console.error('Brevo API error:', data);
+      throw new Error(data.message || 'Failed to send email via Brevo');
+    }
+
+    console.log('Email sent successfully via Brevo:', data.messageId);
+    return { success: true, messageId: data.messageId };
+  } catch (error: any) {
+    console.error('Error sending email:', error);
+    return { success: false, error: error.message || 'Unknown error' };
+  }
 }
 
 export function getBookingConfirmationEmail(
-    name: string,
-    meetingDate: string,
-    meetingTime: string,
-    meetLink: string,
-    inquiryType: string,
-    isAdmin = false
+  name: string,
+  meetingDate: string,
+  meetingTime: string,
+  meetLink: string,
+  inquiryType: string,
+  isAdmin = false,
+  email?: string,
+  contactNumber?: string
 ) {
-    const inquiryTypeLabels: { [key: string]: string } = {
-        'personal-portfolio': 'Personal Portfolio',
-        'business-portfolio': 'Business Portfolio',
-        'saas-product': 'SaaS Product',
-        'e-commerce': 'E-Commerce',
-        'landing-page': 'Landing Page',
-        'cloud-management': 'Cloud Management',
-        'digital-marketing': 'Digital Marketing',
-        'other': 'Other',
-    };
+  const inquiryTypeLabels: { [key: string]: string } = {
+    'personal-portfolio': 'Personal Portfolio',
+    'business-portfolio': 'Business Portfolio',
+    'saas-product': 'SaaS Product',
+    'e-commerce': 'E-Commerce',
+    'landing-page': 'Landing Page',
+    'cloud-management': 'Cloud Management',
+    'digital-marketing': 'Digital Marketing',
+    'other': 'Other',
+  };
 
-    if (isAdmin) {
-        return `
+  if (isAdmin) {
+    return `
       <!DOCTYPE html>
       <html>
         <head>
@@ -80,6 +111,14 @@ export function getBookingConfirmationEmail(
               </div>
               
               <div class="info-row">
+                <span class="label">Email:</span> <a href="mailto:${email}">${email}</a>
+              </div>
+              
+              <div class="info-row">
+                <span class="label">Contact Number:</span> <a href="tel:${contactNumber}">${contactNumber}</a>
+              </div>
+              
+              <div class="info-row">
                 <span class="label">Inquiry Type:</span> ${inquiryTypeLabels[inquiryType]}
               </div>
               
@@ -103,8 +142,8 @@ export function getBookingConfirmationEmail(
         </body>
       </html>
     `;
-    } else {
-        return `
+  } else {
+    return `
       <!DOCTYPE html>
       <html>
         <head>
@@ -165,5 +204,5 @@ export function getBookingConfirmationEmail(
         </body>
       </html>
     `;
-    }
+  }
 }

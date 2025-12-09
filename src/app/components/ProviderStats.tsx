@@ -1111,8 +1111,24 @@ export default function ProviderStats() {
                                     {/* History Chart */}
                                     {historyData.length === 0 || historyData.every(coin => !coin.data || coin.data.length === 0) ? (
                                         <div className="bg-[#38343a] rounded-lg shadow-md p-12 flex flex-col items-center justify-center border border-gray-700">
-                                            <Loader2 className="w-12 h-12 animate-spin text-blue-400 mb-4" />
-                                            <p className="text-gray-400">No price history data available.</p>
+                                            {chartLoading ? (
+                                                <>
+                                                    <Loader2 className="w-12 h-12 animate-spin text-blue-400 mb-4" />
+                                                    <p className="text-gray-400">Loading price history...</p>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <AlertCircle className="w-12 h-12 text-yellow-400 mb-4" />
+                                                    <p className="text-gray-400 mb-2">No price history data available.</p>
+                                                    <p className="text-gray-500 text-sm">Try selecting a different time range or check if coins have valid Binance symbols.</p>
+                                                    <button
+                                                        onClick={fetchChartHistory}
+                                                        className="mt-4 px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg text-sm transition-colors"
+                                                    >
+                                                        Retry
+                                                    </button>
+                                                </>
+                                            )}
                                         </div>
                                     ) : (
                                         <div className="relative">

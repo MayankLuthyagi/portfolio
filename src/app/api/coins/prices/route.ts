@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60; // Maximum duration for Vercel Pro (10s for Hobby)
 
 // GET /api/coins/prices?coinIds=id1,id2&range=1d
 export async function GET(request: NextRequest) {
@@ -40,7 +41,9 @@ export async function GET(request: NextRequest) {
         // Fetch CoinDCX tickers once for quick lookup.
         let coindcxTickerMap = new Map();
         try {
-            const coindcxResp = await fetch('https://api.coindcx.com/exchange/ticker');
+            const coindcxResp = await fetch('https://api.coindcx.com/exchange/ticker', {
+                signal: AbortSignal.timeout(5000), // 5 second timeout
+            });
             const coindcxData = await coindcxResp.json();
             if (Array.isArray(coindcxData)) {
                 coindcxData.forEach((t: any) => {
@@ -113,7 +116,10 @@ export async function GET(request: NextRequest) {
             // Helper to try fetch a binance endpoint and see if symbol exists
             for (const sym of candidateList) {
                 try {
-                    const priceResp = await fetch(`https://api.binance.com/api/v3/ticker/price?symbol=${sym}`);
+                    const priceResp = await fetch(
+                        `https://api.binance.com/api/v3/ticker/price?symbol=${sym}`,
+                        { signal: AbortSignal.timeout(3000) } // 3 second timeout per attempt
+                    );
                     if (priceResp.ok) {
                         const priceJson = await priceResp.json();
                         if (priceJson && priceJson.price) {
@@ -136,7 +142,10 @@ export async function GET(request: NextRequest) {
             if (usedSymbol) {
                 if (priceSource === 'unknown') priceSource = 'binance';
                 try {
-                    const ticker24Resp = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${usedSymbol}`);
+                    const ticker24Resp = await fetch(
+                        `https://api.binance.com/api/v3/ticker/24hr?symbol=${usedSymbol}`,
+                        { signal: AbortSignal.timeout(3000) }
+                    );
                     if (ticker24Resp.ok) {
                         const t24 = await ticker24Resp.json();
                         // Only override current/24h stats if CoinDCX didn't provide them
@@ -156,7 +165,10 @@ export async function GET(request: NextRequest) {
                 const { interval, limit } = getKlineParams(range);
 
                 try {
-                    const klinesResp = await fetch(`https://api.binance.com/api/v3/klines?symbol=${usedSymbol}&interval=${interval}&limit=${limit}`);
+                    const klinesResp = await fetch(
+                        `https://api.binance.com/api/v3/klines?symbol=${usedSymbol}&interval=${interval}&limit=${limit}`,
+                        { signal: AbortSignal.timeout(5000) } // 5 second timeout for klines
+                    );
                     if (klinesResp.ok) {
                         const klines = await klinesResp.json();
                         if (Array.isArray(klines)) {

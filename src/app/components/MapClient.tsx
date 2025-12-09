@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css'; // Ensure CSS is imported
 
@@ -29,13 +29,19 @@ export default function MapClient({
 }) {
     const containerRef = useRef<HTMLDivElement | null>(null);
     const mapRef = useRef<L.Map | null>(null);
+    const [isClient, setIsClient] = useState(false);
 
     // Changed ref to Record to easily access specific markers by ID
     const markersRef = useRef<Record<number, L.CircleMarker>>({});
 
+    // Ensure we're on the client side
+    useEffect(() => {
+        setIsClient(true);
+    }, []);
+
     // 1. Initialize map
     useEffect(() => {
-        if (!containerRef.current || mapRef.current) return;
+        if (!isClient || !containerRef.current || mapRef.current) return;
 
         const map = L.map(containerRef.current, {
             center: [center.lat, center.lng],
@@ -55,7 +61,7 @@ export default function MapClient({
             map.remove();
             mapRef.current = null;
         };
-    }, []);
+    }, [isClient]);
 
     // 2. Create Markers (Runs only when data changes)
     useEffect(() => {
@@ -130,6 +136,14 @@ export default function MapClient({
         if (!map) return;
         map.setView([center.lat, center.lng], center.zoom || map.getZoom(), { animate: true, duration: 1.5 });
     }, [center]);
+
+    if (!isClient) {
+        return (
+            <div className="w-full h-full flex items-center justify-center bg-[#0f0f10]">
+                <div className="text-white/40 text-sm">Loading map...</div>
+            </div>
+        );
+    }
 
     return <div ref={containerRef} className="w-full h-full" />;
 }

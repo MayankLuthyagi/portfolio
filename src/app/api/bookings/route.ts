@@ -98,7 +98,7 @@ export async function POST(request: Request) {
             day: 'numeric',
         });
 
-        // Send confirmation email to user
+        // Send confirmation email to user from contact@mayankluthyagi.com
         const userEmailHtml = getBookingConfirmationEmail(
             name,
             formattedDate,
@@ -112,24 +112,36 @@ export async function POST(request: Request) {
             to: email,
             subject: '✅ Your Consultation is Confirmed - Mayank Luthyagi',
             html: userEmailHtml,
+            from: {
+                email: 'contact@mayankluthyagi.com',
+                name: 'Mayank Luthyagi'
+            }
         });
 
-        // Send notification email to admin (you)
-        const adminEmail = process.env.ADMIN_EMAIL || 'info@mayankluthyagi.com';
+        // Send notification email to admin (info@mayankluthyagi.com) from contact@mayankluthyagi.com
+        const adminEmail = 'info@mayankluthyagi.com';
         const adminEmailHtml = getBookingConfirmationEmail(
             name,
             formattedDate,
             meetingTime,
             meetLink,
             inquiryType,
-            true
+            true,
+            email,
+            contactNumber
         );
 
         await sendEmail({
             to: adminEmail,
             subject: `🔔 New Booking: ${name} - ${inquiryType}`,
             html: adminEmailHtml,
+            from: {
+                email: 'contact@mayankluthyagi.com',
+                name: 'Booking System'
+            }
         });
+
+        console.log(`Booking confirmation emails sent to ${email} and ${adminEmail}`);
 
         return NextResponse.json({
             success: true,
