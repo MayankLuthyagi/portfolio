@@ -67,12 +67,10 @@ export async function GET(request: NextRequest) {
             if (period === 'PM' && hours !== 12) hour24 += 12;
             if (period === 'AM' && hours === 12) hour24 = 0;
 
-            // Create UTC timestamp for this IST slot
-            const istDate = new Date(dateParam);
-            istDate.setHours(hour24, minutes, 0, 0);
-
-            // Convert IST to UTC
-            const utcTime = new Date(istDate.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }));
+            // Build an ISO string representing the IST time (UTC+05:30) so it's parsed reliably
+            const pad = (n: number) => n.toString().padStart(2, '0');
+            const istIso = `${dateParam}T${pad(hour24)}:${pad(minutes)}:00+05:30`;
+            const istDate = new Date(istIso);
 
             // Check if this slot is already booked
             const isBooked = allBookings.some(booking => {
