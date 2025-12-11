@@ -18,7 +18,7 @@ export default function MyProfile() {
         oneLiner:
             "Building fast, end-to-end web apps with Next.js, Node.js, Spring Boot, and PHP frameworks.",
         about:
-            "I'm a 23-year-old full stack developer with around 1 year of experience building real products. I enjoy turning raw ideas into working dashboards, tools, and websites that actually ship.",
+            "Full stack developer with 1+ year of experience building production-ready web applications using Next.js, Node.js, Spring Boot, and PHP. I enjoy turning raw ideas into working dashboards, tools, and websites that actually ship",
         status: "Full Stack Developer at Luneblaze",
         availability:
             "Available for: portfolio & business websites, e-commerce, SaaS dashboards, automation tools, and cloud deployment.",
@@ -37,8 +37,10 @@ export default function MyProfile() {
                 role: "Full Stack Developer",
                 company: "Luneblaze",
                 period: "Jan 2025 – Present",
-                description:
-                    "Built and maintained Next.js frontends and Node.js/PHP backends for education products, improving performance and reliability.",
+                description: [
+                    "Developed and maintained Next.js frontends and Node.js/PHP backends for learning and assessment platforms at Luneblaze.",
+                    "Implemented new features and dashboards end to end, from database schema to responsive UI, improving usability and engagement.",
+                ],
             },
         ],
 

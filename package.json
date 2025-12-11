@@ -13,6 +13,7 @@
     "bcryptjs": "^2.4.3",
     "chart.js": "^4.5.1",
     "dotenv": "^17.2.3",
+    "googleapis": "^144.0.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^0.553.0",
     "mongodb": "^5.9.0",

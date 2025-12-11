@@ -20,6 +20,8 @@ export default function BookingModal({ isOpen, onClose }: BookingModalProps) {
     const [bookingSuccess, setBookingSuccess] = useState(false);
     const [bookingError, setBookingError] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [availableSlots, setAvailableSlots] = useState<any[]>([]);
+    const [loadingSlots, setLoadingSlots] = useState(false);
 
     // Detect user's timezone on mount
     useEffect(() => {
@@ -48,6 +50,39 @@ export default function BookingModal({ isOpen, onClose }: BookingModalProps) {
         };
         return abbreviations[tz] || tz.split('/').pop() || tz;
     };
+
+    // Fetch available slots when date changes
+    useEffect(() => {
+        if (!bookingForm.meetingDate || !userTimezone) {
+            setAvailableSlots([]);
+            return;
+        }
+
+        const fetchAvailableSlots = async () => {
+            setLoadingSlots(true);
+            try {
+                const response = await fetch(
+                    `/api/bookings/available-slots?date=${bookingForm.meetingDate}&timezone=${userTimezone}`
+                );
+                const data = await response.json();
+
+                if (data.success) {
+                    // Filter to only show available slots
+                    const available = data.slots.filter((slot: any) => slot.available);
+                    setAvailableSlots(available);
+                } else {
+                    setAvailableSlots([]);
+                }
+            } catch (error) {
+                console.error('Error fetching slots:', error);
+                setAvailableSlots([]);
+            } finally {
+                setLoadingSlots(false);
+            }
+        };
+
+        fetchAvailableSlots();
+    }, [bookingForm.meetingDate, userTimezone]);
 
     const convertISTToUserTimezone = (istTime: string, selectedDate: string): { time: string; date: string; dayLabel: string } => {
         if (!userTimezone) return { time: istTime, date: selectedDate, dayLabel: '' };
@@ -92,35 +127,6 @@ export default function BookingModal({ isOpen, onClose }: BookingModalProps) {
         }
 
         return { time: formattedTime, date: formattedDate, dayLabel };
-    };
-
-    const getAvailableTimeSlots = (selectedDate: string): string[] => {
-        if (!selectedDate) return [];
-
-        const date = new Date(selectedDate);
-        const dayOfWeek = date.getDay();
-        const now = new Date();
-
-        // Check if date is at least 24 hours from now
-        const hoursDiff = (date.getTime() - now.getTime()) / (1000 * 60 * 60);
-        if (hoursDiff < 24) return [];
-
-        // Sunday (0): 9 AM to 10 PM IST
-        if (dayOfWeek === 6) {
-            return [
-                '09:00 AM', '09:30 AM', '10:00 AM', '10:30 AM', '11:00 AM', '11:30 AM',
-                '12:00 PM', '12:30 PM', '01:00 PM', '01:30 PM', '02:00 PM', '02:30 PM',
-                '03:00 PM', '03:30 PM', '04:00 PM', '04:30 PM', '05:00 PM', '05:30 PM',
-                '06:00 PM', '06:30 PM', '07:00 PM', '07:30 PM', '08:00 PM', '08:30 PM',
-                '09:00 PM', '09:30 PM', '10:00 PM'
-            ];
-        }
-
-        // Monday to Saturday: 7 PM to 10 PM IST
-        return [
-            '07:00 PM', '07:30 PM', '08:00 PM', '08:30 PM',
-            '09:00 PM', '09:30 PM', '10:00 PM'
-        ];
     };
 
     const handleBooking = async (e: React.FormEvent) => {
@@ -306,26 +312,30 @@ export default function BookingModal({ isOpen, onClose }: BookingModalProps) {
                                 <div className="md:col-span-1">
                                     <h3 className="text-xl font-semibold mb-4 text-white">Select Time</h3>
                                     <div className="h-96 overflow-y-auto pr-2 flex flex-col gap-2">
-                                        {bookingForm.meetingDate ? (
-                                            getAvailableTimeSlots(bookingForm.meetingDate).length > 0 ? (
-                                                getAvailableTimeSlots(bookingForm.meetingDate).map((time) => {
-                                                    const converted = convertISTToUserTimezone(time, bookingForm.meetingDate);
-
-                                                    return (
-                                                        <button
-                                                            key={time}
-                                                            onClick={() => setBookingForm({ ...bookingForm, meetingTime: time })}
-                                                            className="px-4 py-3 rounded-lg text-sm font-medium transition-all bg-white/5 text-white/80 hover:bg-white/10 border border-white/10 text-left"
-                                                        >
-                                                            <div className="font-semibold">
-                                                                {converted.time}{converted.dayLabel}
-                                                            </div>
-                                                        </button>
-                                                    );
-                                                })
+                                        {loadingSlots ? (
+                                            <div className="flex flex-col items-center justify-center py-10">
+                                                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white/60"></div>
+                                                <p className="text-white/40 text-sm mt-3">Loading available slots...</p>
+                                            </div>
+                                        ) : bookingForm.meetingDate ? (
+                                            availableSlots.length > 0 ? (
+                                                availableSlots.map((slot) => (
+                                                    <button
+                                                        key={slot.istTime}
+                                                        onClick={() => setBookingForm({ ...bookingForm, meetingTime: slot.istTime })}
+                                                        className="px-4 py-3 rounded-lg text-sm font-medium transition-all bg-white/5 text-white/80 hover:bg-white/10 border border-white/10 text-left"
+                                                    >
+                                                        <div className="font-semibold">
+                                                            {slot.userTime}{slot.dayLabel}
+                                                        </div>
+                                                        <div className="text-xs text-white/40 mt-1">
+                                                            IST: {slot.istTime}
+                                                        </div>
+                                                    </button>
+                                                ))
                                             ) : (
                                                 <p className="text-center text-white/40 mt-10 text-sm">
-                                                    No slots available.<br />Please select a date at least 24 hours in advance.
+                                                    No slots available for this date.<br />All times are booked or date is too soon.
                                                 </p>
                                             )
                                         ) : (
@@ -336,7 +346,7 @@ export default function BookingModal({ isOpen, onClose }: BookingModalProps) {
                                     </div>
                                     <p className="text-xs text-white/30 mt-3">
                                         Times in {getTimezoneAbbreviation(userTimezone)}<br />
-                                        <span className="text-white/20">30-minute slots available</span>
+                                        <span className="text-white/20">30-minute slots • Available times only</span>
                                     </p>
                                 </div>
                             </div>
@@ -359,6 +369,11 @@ export default function BookingModal({ isOpen, onClose }: BookingModalProps) {
                                         <span className="font-semibold">
                                             {convertISTToUserTimezone(bookingForm.meetingTime, bookingForm.meetingDate).time} {getTimezoneAbbreviation(userTimezone)}{convertISTToUserTimezone(bookingForm.meetingTime, bookingForm.meetingDate).dayLabel}
                                         </span>
+                                        {userTimezone !== 'Asia/Kolkata' && (
+                                            <div className="text-xs text-white/50 mt-1">
+                                                IST: {bookingForm.meetingTime}
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
 

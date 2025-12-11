@@ -37,7 +37,9 @@ export default function ProfileContent({ profileData }: Props) {
                                 <span className="text-sm text-zinc-500 font-mono">{exp.period}</span>
                             </div>
                             <div className="text-zinc-800 font-medium mb-2">{exp.role}</div>
-                            <p className="text-zinc-600 leading-relaxed">{exp.description}</p>
+                            {exp.description.map((desc: string, idx: number) => (
+                                <p key={idx} className="text-zinc-600 leading-relaxed">-{desc}</p>
+                            ))}
                         </div>
                     ))}
                 </section>

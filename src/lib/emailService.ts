@@ -2,60 +2,54 @@ interface EmailOptions {
   to: string | string[];
   subject: string;
   html: string;
-  from?: { email: string; name: string };
+  from?: string;
 }
 
 /**
- * Send email using Brevo (formerly Sendinblue) API
+ * Send email using Resend API
  * @param to - Email recipient(s)
  * @param subject - Email subject
  * @param html - HTML content
- * @param from - Sender details (default: contact@mayankluthyagi.com)
+ * @param from - Sender email (default: contact@mayankluthyagi.com)
  */
 export async function sendEmail({ to, subject, html, from }: EmailOptions) {
   try {
-    const brevoApiKey = process.env.BREVO_API_KEY;
+    const resendApiKey = process.env.RESEND_API_KEY;
 
-    if (!brevoApiKey) {
-      throw new Error('BREVO_API_KEY is not configured in environment variables');
+    if (!resendApiKey) {
+      throw new Error('RESEND_API_KEY is not configured in environment variables');
     }
 
-    // Format recipients
-    const recipients = Array.isArray(to)
-      ? to.map(email => ({ email }))
-      : [{ email: to }];
+    // Format recipients - Resend accepts string or array
+    const recipients = Array.isArray(to) ? to : [to];
 
     // Default sender
-    const sender = from || {
-      email: 'contact@mayankluthyagi.com',
-      name: 'Mayank Luthyagi'
-    };
+    const sender = from || 'contact@mayankluthyagi.com';
 
-    // Brevo API request
-    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+    // Resend API request
+    const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
-        'accept': 'application/json',
-        'api-key': brevoApiKey,
-        'content-type': 'application/json',
+        'Authorization': `Bearer ${resendApiKey}`,
+        'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        sender: sender,
+        from: sender,
         to: recipients,
         subject: subject,
-        htmlContent: html,
+        html: html,
       }),
     });
 
     const data = await response.json();
 
     if (!response.ok) {
-      console.error('Brevo API error:', data);
-      throw new Error(data.message || 'Failed to send email via Brevo');
+      console.error('Resend API error:', data);
+      throw new Error(data.message || 'Failed to send email via Resend');
     }
 
-    console.log('Email sent successfully via Brevo:', data.messageId);
-    return { success: true, messageId: data.messageId };
+    console.log('Email sent successfully via Resend:', data.id);
+    return { success: true, messageId: data.id };
   } catch (error: any) {
     console.error('Error sending email:', error);
     return { success: false, error: error.message || 'Unknown error' };
@@ -130,7 +124,7 @@ export function getBookingConfirmationEmail(
                 <span class="label">Meeting Time:</span> ${meetingTime}
               </div>
               
-              <div style="text-align: center;">
+              <div style="text-align: center; color: #ffffff;">
                 <a href="${meetLink}" class="button">Join Meeting</a>
               </div>
               
@@ -160,7 +154,7 @@ export function getBookingConfirmationEmail(
         <body>
           <div class="container">
             <div class="header">
-              <h1>✅ Booking Confirmed</h1>
+              <h1>Booking Confirmed</h1>
             </div>
             <div class="content">
               <h2>Hi ${name},</h2>
@@ -178,7 +172,7 @@ export function getBookingConfirmationEmail(
                 <span class="label">Scheduled Time:</span> ${meetingTime}
               </div>
               
-              <div style="text-align: center;">
+              <div style="text-align: center; color: #ffffff;">
                 <a href="${meetLink}" class="button">Join Meeting</a>
               </div>
               

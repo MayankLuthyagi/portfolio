@@ -64,7 +64,7 @@ export default function JourneyBox({ timelineData }: JourneyBoxProps) {
 
     return (
         <>
-            <section className="relative bg-[#161617] border border-white/10 rounded-xl shadow-md overflow-hidden flex flex-col md:col-span-1 h-[500px] md:h-full z-0">
+            <section className="relative bg-[#161617] border border-white/10 rounded-xl shadow-md overflow-hidden flex flex-col lg:col-span-1 h-full z-0">
                 <div className="p-3 border-b border-white/5 flex items-center justify-between shrink-0 bg-[#161617] z-10">
                     <div className="flex items-center gap-2">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className="text-white/80">
@@ -92,8 +92,8 @@ export default function JourneyBox({ timelineData }: JourneyBoxProps) {
                         </div>
                         {/* Info Card - Display on map */}
                         {activeTimelineMarker && (
-                            <div className="absolute top-4 left-1/2 -translate-x-1/2 z-40 w-[90%] md:w-auto flex justify-center pointer-events-none">
-                                <div className="bg-black/90 backdrop-blur-md border border-white/20 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 w-full max-w-[280px] md:min-w-[240px]">
+                            <div className="absolute top-4 left-1/2 -translate-x-1/2 z-40 w-[90%] lg:w-auto flex justify-center pointer-events-none">
+                                <div className="bg-black/90 backdrop-blur-md border border-white/20 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 w-full max-w-[280px] lg:min-w-[240px]">
                                     <img src={timelineData[activeTimelineMarker].logo} alt="logo" className="w-8 h-8 rounded-full bg-white object-cover border border-white/10 shrink-0" onError={(e) => e.currentTarget.style.display = 'none'} />
                                     <div className="text-left overflow-hidden">
                                         <p className="text-[10px] uppercase tracking-wider text-white/50 font-semibold truncate">{timelineData[activeTimelineMarker].org}</p>
@@ -104,7 +104,7 @@ export default function JourneyBox({ timelineData }: JourneyBoxProps) {
                         )}
                         <div className="relative z-20 w-full h-full pointer-events-none">
                             {isMapHovered && (
-                                <div className="absolute left-1/2 top-[5%] -translate-x-1/2 w-[90%] md:w-[60%] max-w-[280px] z-30 pointer-events-auto">
+                                <div className="absolute left-1/2 top-[5%] -translate-x-1/2 w-[90%] lg:w-[60%] max-w-[280px] z-30 pointer-events-auto">
                                     <div className="bg-black/60 backdrop-blur-md border border-white/20 p-2 rounded-xl shadow-2xl text-center animate-in fade-in slide-in-from-bottom-4 duration-500">
                                         <div className="flex justify-center gap-2 mb-2">
                                             <img src="/logo/luneblaze.png" alt="company" className="h-8 rounded-sm object-cover" />

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { connectToDatabase } from '../../../lib/db';
 import { sendEmail, getBookingConfirmationEmail } from '../../../lib/emailService';
+import { createGoogleMeetEvent, createMeetingDateTime } from '../../../lib/googleCalendar';
 import { ObjectId } from 'mongodb';
 
 interface Booking {
@@ -13,22 +14,10 @@ interface Booking {
     meetingDate: Date;
     meetingTime: string;
     meetLink: string;
+    googleEventId?: string; // Store Google Calendar event ID
     status: 'pending' | 'confirmed' | 'completed' | 'cancelled';
     createdAt: Date;
     updatedAt: Date;
-}
-
-// Generate Google Meet link (you can also use Zoom API or other services)
-function generateMeetLink(bookingId: string): string {
-    // For Google Meet, you would typically use Google Calendar API
-    // For now, returning a placeholder. You can integrate with:
-    // 1. Google Calendar API to create events with Meet links
-    // 2. Zoom API to create meetings
-    // 3. Microsoft Teams API
-
-    // Temporary solution - in production, use actual API
-    const meetingCode = `${bookingId.substring(0, 8)}-${Date.now().toString(36)}`;
-    return `https://meet.google.com/${meetingCode}`;
 }
 
 export async function POST(request: Request) {
@@ -57,6 +46,24 @@ export async function POST(request: Request) {
         const { db } = await connectToDatabase();
         const bookingsCollection = db.collection<Booking>('bookings');
 
+        // Check if slot is already booked
+        const parsedDate = new Date(meetingDate);
+        const existingBooking = await bookingsCollection.findOne({
+            meetingDate: {
+                $gte: new Date(parsedDate.setHours(0, 0, 0, 0)),
+                $lt: new Date(parsedDate.setHours(23, 59, 59, 999))
+            },
+            meetingTime: meetingTime,
+            status: { $ne: 'cancelled' }
+        });
+
+        if (existingBooking) {
+            return NextResponse.json(
+                { error: 'This time slot is already booked. Please select a different time.' },
+                { status: 409 }
+            );
+        }
+
         // Create booking record
         const newBooking: Omit<Booking, '_id'> = {
             name,
@@ -66,7 +73,8 @@ export async function POST(request: Request) {
             message: message || '',
             meetingDate: new Date(meetingDate),
             meetingTime,
-            meetLink: '', // Will be updated after creation
+            meetLink: '', // Will be updated after Google Calendar event creation
+            googleEventId: '', // Will be updated after Google Calendar event creation
             status: 'pending',
             createdAt: new Date(),
             updatedAt: new Date(),
@@ -75,15 +83,60 @@ export async function POST(request: Request) {
         const result = await bookingsCollection.insertOne(newBooking as any);
         const bookingId = result.insertedId.toString();
 
-        // Generate meet link using the booking ID
-        const meetLink = generateMeetLink(bookingId);
+        // Create Google Calendar event with Meet link
+        let meetLink = '';
+        let googleEventId = '';
 
-        // Update booking with meet link
+        try {
+            // Parse meeting date and time
+            const { start: startDateTime, end: endDateTime } = createMeetingDateTime(
+                meetingDate,
+                meetingTime
+            );
+
+            // Map inquiry type to readable format
+            const inquiryTypeLabels: { [key: string]: string } = {
+                'personal-portfolio': 'Personal Portfolio',
+                'business-portfolio': 'Business Portfolio',
+                'saas-product': 'SaaS Product',
+                'e-commerce': 'E-Commerce',
+                'landing-page': 'Landing Page',
+                'cloud-management': 'Cloud Management',
+                'digital-marketing': 'Digital Marketing',
+                'other': 'Other',
+            };
+
+            const inquiryLabel = inquiryTypeLabels[inquiryType] || inquiryType;
+
+            // Create Google Calendar event
+            const calendarEvent = await createGoogleMeetEvent({
+                summary: `Consultation: ${inquiryLabel} - ${name}`,
+                description: `Consultation meeting with ${name}\n\nInquiry Type: ${inquiryLabel}\nEmail: ${email}\nPhone: ${contactNumber}\n\nMessage:\n${message || 'No additional message'}`,
+                startDateTime,
+                endDateTime,
+                attendees: [email, 'mayankluthyagico@gmail.com'],
+                timezone: 'Asia/Kolkata',
+            });
+
+            meetLink = calendarEvent.hangoutLink;
+            googleEventId = calendarEvent.id;
+
+            console.log('Google Meet event created:', { eventId: googleEventId, meetLink });
+        } catch (error: any) {
+            console.error('Error creating Google Calendar event:', error);
+            // Fallback to placeholder if Google Calendar fails
+            const meetingCode = `${bookingId.substring(0, 8)}-${Date.now().toString(36)}`;
+            meetLink = `https://meet.google.com/${meetingCode}`;
+            console.warn('Using fallback meet link:', meetLink);
+        }
+
+        // Update booking with meet link and Google event ID
         await bookingsCollection.updateOne(
             { _id: result.insertedId },
             {
                 $set: {
                     meetLink,
+                    googleEventId,
                     status: 'confirmed',
                     updatedAt: new Date()
                 }
@@ -110,16 +163,12 @@ export async function POST(request: Request) {
 
         await sendEmail({
             to: email,
-            subject: '✅ Your Consultation is Confirmed - Mayank Luthyagi',
+            subject: 'Your Consultation is Confirmed - Mayank Luthyagi',
             html: userEmailHtml,
-            from: {
-                email: 'contact@mayankluthyagi.com',
-                name: 'Mayank Luthyagi'
-            }
+            from: 'Mayank Luthyagi <contact@mayankluthyagi.com>'
         });
 
-        // Send notification email to admin (info@mayankluthyagi.com) from contact@mayankluthyagi.com
-        const adminEmail = 'info@mayankluthyagi.com';
+        const adminEmail = 'mayankluthyagico@gmail.com';
         const adminEmailHtml = getBookingConfirmationEmail(
             name,
             formattedDate,
@@ -133,12 +182,9 @@ export async function POST(request: Request) {
 
         await sendEmail({
             to: adminEmail,
-            subject: `🔔 New Booking: ${name} - ${inquiryType}`,
+            subject: `New Booking: ${name} - ${inquiryType}`,
             html: adminEmailHtml,
-            from: {
-                email: 'contact@mayankluthyagi.com',
-                name: 'Booking System'
-            }
+            from: 'Booking System <contact@mayankluthyagi.com>'
         });
 
         console.log(`Booking confirmation emails sent to ${email} and ${adminEmail}`);

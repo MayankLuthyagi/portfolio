@@ -18,8 +18,8 @@ export default function SkillsBox({ skillsData }: SkillsBoxProps) {
     const [selectedSkill, setSelectedSkill] = useState(skillsData[0]);
 
     return (
-        <section className="relative bg-[#161617] border border-white/10 rounded-xl flex flex-col md:col-span-1 w-full overflow-hidden">
-            
+        <section className="relative h-full bg-[#161617] border border-white/10 rounded-xl flex flex-col lg:col-span-1 w-full overflow-hidden">
+
             {/* Header */}
             <div className="p-3 border-b border-white/5 flex items-center justify-between bg-[#161617]">
                 <div className="flex items-center gap-2">
@@ -34,27 +34,25 @@ export default function SkillsBox({ skillsData }: SkillsBoxProps) {
             </div>
 
             {/* Content */}
-            <div className="flex flex-col md:grid md:grid-cols-[1.2fr_1fr]">
+            <div className="flex flex-col lg:grid lg:grid-cols-[1.2fr_1fr]">
 
                 {/* Left Skill List */}
-                <div className="flex flex-col border-b md:border-b-0 md:border-r border-white/5 p-2 space-y-1">
+                <div className="flex flex-col border-b lg:border-b-0 lg:border-r border-white/5 p-2 space-y-2 text-lg">
                     {skillsData.map((skill) => (
                         <button
                             title={`${skill.title} proficiency: ${skill.score}%`}
                             key={skill.key}
                             onClick={() => setSelectedSkill(skill)}
-                            className={`w-full group flex items-center justify-between p-1 rounded-sm transition-all duration-200 border ${
-                                selectedSkill.key === skill.key
+                            className={`w-full group flex items-center justify-between p-1 rounded-sm transition-all duration-200 border ${selectedSkill.key === skill.key
                                     ? "bg-white/5 border-white/10"
                                     : "border-transparent hover:bg-white/5"
-                            }`}
+                                }`}
                         >
                             <span
-                                className={`text-[11px] font-medium transition-colors ${
-                                    selectedSkill.key === skill.key
+                                className={`text-[11px] font-medium transition-colors ${selectedSkill.key === skill.key
                                         ? "text-white"
                                         : "text-white/60 group-hover:text-white/90"
-                                }`}
+                                    }`}
                             >
                                 {skill.title}
                             </span>
@@ -71,7 +69,7 @@ export default function SkillsBox({ skillsData }: SkillsBoxProps) {
 
                 {/* Right Details Panel */}
                 <div className="bg-black/20 p-3 flex flex-col">
-                    <h3 className="text-[10px] uppercase tracking-widest text-white/40 mb-3 pb-2 border-b border-white/5">
+                    <h3 className="text-[10px] uppercase tracking-widest text-white/40 mb-3  pb-2 border-b border-white/5">
                         {selectedSkill.title} Tools
                     </h3>
 

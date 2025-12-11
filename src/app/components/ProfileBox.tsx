@@ -31,7 +31,7 @@ export default function ProfileBox({ services }: ProfileBoxProps) {
     const currentService = services[serviceIndex];
 
     return (
-        <section className="bg-[#161617] border border-white/10 rounded-xl flex flex-col md:col-span-1 h-[400px] md:h-full relative overflow-hidden z-0">
+        <section className="bg-[#161617] border border-white/10 rounded-xl flex flex-col lg:col-span-1 h-full relative overflow-hidden z-0">
             <div className="p-3 border-b border-white/5 flex items-center justify-between shrink-0 bg-[#161617] z-10">
                 <div className="flex items-center gap-2">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" className="text-white/80">
@@ -47,7 +47,7 @@ export default function ProfileBox({ services }: ProfileBoxProps) {
                     className={`absolute z-30 transition-all duration-500 ease-in-out ${isFading ? 'opacity-0 scale-90' : 'opacity-100 scale-100'}`}
                     style={{ top: textPosition.top, left: textPosition.left }}
                 >
-                    <div className="text-[10px] md:text-xs font-mono font-medium text-white/80 leading-tight bg-black/40 backdrop-blur-sm px-2 py-1 rounded border border-white/5 shadow-xl whitespace-nowrap">
+                    <div className="text-[10px] lg:text-xs font-mono font-medium text-white/80 leading-tight bg-black/40 backdrop-blur-sm px-2 py-1 rounded border border-white/5 shadow-xl whitespace-nowrap">
                         {currentService}
                     </div>
                 </div>
@@ -56,11 +56,11 @@ export default function ProfileBox({ services }: ProfileBoxProps) {
                     <img
                         src="/logo/hello2.gif"
                         alt=""
-                        className="max-w-[200px] md:max-w-[300px] object-contain opacity-90"
+                        className="max-w-[200px] lg:max-w-[300px] object-contain opacity-90"
                         onError={(e) => e.currentTarget.style.display = 'none'}
                     />
                     <div className="mt-4 text-center relative z-20">
-                        <h2 className="text-2xl md:text-3xl font-light text-white/90 italic mb-1">Hola Amigo</h2>
+                        <h2 className="text-2xl lg:text-3xl font-light text-white/90 italic mb-1">Hola Amigo</h2>
                     </div>
                 </div>
             </div>

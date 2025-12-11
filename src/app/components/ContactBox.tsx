@@ -6,7 +6,7 @@ interface ContactBoxProps {
 
 export default function ContactBox({ onBookCall }: ContactBoxProps) {
     return (
-        <div className="shrink-0 h-56 md:h-auto bg-[#161617] border border-white/10 rounded-xl overflow-hidden shadow-md flex flex-col md:col-span-1 p-6 justify-between relative group hover:border-white/20 transition-colors z-0">
+        <div className="shrink-0 h-auto lg:h-auto bg-[#161617] border border-white/10 rounded-xl overflow-hidden shadow-md flex flex-col lg:col-span-1 p-6 justify-between relative group hover:border-white/20 transition-colors z-0">
             <div>
                 <div className="flex items-center gap-2 mb-2">
                     <span className="w-2 h-2 rounded-full bg-[#00c37b]"></span>
@@ -45,7 +45,7 @@ export default function ContactBox({ onBookCall }: ContactBoxProps) {
                 <div className="flex gap-2">
                     <button
                         onClick={onBookCall}
-                        className="flex-1 bg-white text-black text-xs font-semibold py-2 rounded hover:bg-gray-200 transition-colors"
+                        className="flex-1 bg-white text-black text-xs font-semibold py-2 rounded hover:bg-gray-200 transition-colors z-10 relative"
                     >
                         Book a Call
                     </button>

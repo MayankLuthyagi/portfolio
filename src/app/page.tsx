@@ -117,16 +117,22 @@ export default function Home() {
                 <DropBar />
             </div>
 
-            <main className="flex-grow p-4 overflow-y-auto md:overflow-hidden md:h-screen pt-20">
-                <div className="flex flex-col gap-4 md:grid md:grid-cols-3 md:grid-rows-[55%_auto] md:h-full max-w-[1600px] mx-auto bg-[#0f0f10]">
+            <main className="flex-grow p-4 overflow-y-auto lg:overflow-hidden lg:h-screen pt-20">
+                <div className="flex flex-col gap-4 lg:grid lg:grid-cols-3 lg:grid-rows-[55%_auto] lg:h-full max-w-[1600px] mx-auto bg-[#0f0f10]">
                     {/* --- Box 1: Journey/Map --- */}
-                    <JourneyBox timelineData={timelineData} />
+                    <div className="h-[450px] lg:h-full">
+                        <JourneyBox timelineData={timelineData} />
+                    </div>
 
                     {/* --- Box 2: Profile/Hero --- */}
-                    <ProfileBox services={services} />
+                    <div className="h-[450px] lg:h-full">
+                        <ProfileBox services={services} />
+                    </div>
 
                     {/* --- Box 3: Skills --- */}
-                    <SkillsBox skillsData={skillsData} />
+                    <div className="h-[450px] lg:h-full">
+                        <SkillsBox skillsData={skillsData} />
+                    </div>
 
                     {/* --- BOTTOM ROW SPLIT --- */}
 
