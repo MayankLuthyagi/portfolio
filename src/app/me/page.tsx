@@ -6,7 +6,7 @@ import LoginModal from "../components/LoginModal";
 import BookingModal from "../../components/BookingModal";
 import ProfileContent from "../components/ProfileContent";
 
-export default function MyProfile() {
+export default function Me() {
     const [showLoginModal, setShowLoginModal] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState(false);
 

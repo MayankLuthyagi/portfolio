@@ -58,9 +58,15 @@ export default function MapClient({
         mapRef.current = map;
 
         // Ensure Leaflet measures the container after it's visible (modal opens)
-        // small timeout helps when the map is mounted into a portal/modal
-        setTimeout(() => map.invalidateSize(), 200);
-        map.whenReady(() => map.invalidateSize());
+        // Retry a few times to handle timing/animation races when inside portals/modals
+        const retryInvalidate = (attempts: number[] = [0, 100, 300, 600]) => {
+            attempts.forEach(ms => setTimeout(() => {
+                try { map.invalidateSize(); } catch (e) { /* ignore */ }
+            }, ms));
+        };
+
+        retryInvalidate();
+        map.whenReady(() => retryInvalidate());
 
         return () => {
             map.remove();
@@ -71,7 +77,9 @@ export default function MapClient({
     // 2. Create Markers (Runs only when data changes)
     useEffect(() => {
         const map = mapRef.current;
-        if (!map) return;
+        if (!map || !isClient) return;
+
+        console.log('Creating markers, timelineData:', Object.keys(timelineData)); // Debug
 
         // Cleanup existing markers
         Object.values(markersRef.current).forEach((m) => m.remove());
@@ -79,7 +87,12 @@ export default function MapClient({
 
         Object.entries(timelineData).forEach(([key, item]) => {
             const id = Number(key);
-            if (!item.coords) return;
+            if (!item.coords) {
+                console.log(`Skipping marker ${id}, no coords`); // Debug
+                return;
+            }
+
+            console.log(`Creating marker ${id} at`, item.coords); // Debug
 
             const marker = L.circleMarker([item.coords.lat, item.coords.lng], {
                 radius: 6,
@@ -96,15 +109,18 @@ export default function MapClient({
             });
             marker.on('mouseout', () => {
                 console.log('Marker mouseout'); // Debug log
-                onMarkerHover(3); // Return to default marker (3) instead of null
+                onMarkerHover(null); // Reset hover state
             });
 
             marker.addTo(map);
 
             // Store reference by ID
             markersRef.current[id] = marker;
+            console.log(`Marker ${id} added to map`); // Debug
         });
-    }, [timelineData, onMarkerClick, onMarkerHover]);
+
+        console.log('Total markers created:', Object.keys(markersRef.current).length); // Debug
+    }, [timelineData, onMarkerClick, onMarkerHover, isClient]);
 
     // 3. Handle Hover/Highlight Effect
     useEffect(() => {
@@ -124,12 +140,12 @@ export default function MapClient({
                 });
                 marker.bringToFront(); // Ensure highlighted dot is on top
             } else {
-                // Reset to Default Style
+                // Reset to Default Style - keep fully visible
                 marker.setStyle({
                     color: '#fff',
                     fillColor: '#fff',
                     radius: 6,
-                    fillOpacity: 0.5 // Dim non-active ones slightly
+                    fillOpacity: 1 // Keep all markers fully visible
                 });
             }
         });
@@ -139,13 +155,12 @@ export default function MapClient({
     useEffect(() => {
         const map = mapRef.current;
         if (!map) return;
-        // Ensure the map knows its container size before setting view
-        try {
-            map.invalidateSize();
-        } catch (e) {
-            // ignore
-        }
+        // Ensure the map knows its container size before setting view; retry to handle race conditions
+        try { map.invalidateSize(); } catch (e) { /* ignore */ }
         map.setView([center.lat, center.lng], center.zoom || map.getZoom(), { animate: true, duration: 1.5 });
+        // extra retries shortly after to ensure tiles and markers repaint
+        setTimeout(() => { try { map.invalidateSize(); } catch (e) { /* ignore */ } }, 200);
+        setTimeout(() => { try { map.invalidateSize(); } catch (e) { /* ignore */ } }, 600);
     }, [center]);
 
     if (!isClient) {

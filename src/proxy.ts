@@ -6,7 +6,7 @@ export function proxy(request: NextRequest) {
     const { pathname } = request.nextUrl;
 
     // Public (allowlist) routes — these do NOT require login
-    const publicRoutes = ['/', '/projects', '/myprofile', '/login'];
+    const publicRoutes = ['/', '/projects', '/me', '/login'];
     const isPublicRoute = publicRoutes.some(route =>
         route === '/' ? pathname === '/' : pathname.startsWith(route)
     );

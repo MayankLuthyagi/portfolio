@@ -11,7 +11,7 @@ export default function DropBar() {
     const toggleMenu = () => setIsOpen(!isOpen);
 
     const navLinks = [
-        { href: "/myprofile", label: "Profile" },
+        { href: "/me", label: "Profile" },
         { href: "/", label: "Dashboard" },
         { href: "/projects", label: "Projects" },
     ];

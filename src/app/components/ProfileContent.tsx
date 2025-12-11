@@ -72,7 +72,7 @@ export default function ProfileContent({ profileData }: Props) {
                 </section>
                 <hr className="border-zinc-100 mb-8" />
                 {/* Education */}
-                <section className="mb-8">
+                <section className="">
                     <h3 className="text-sm uppercase tracking-wider font-bold text-zinc-400 mb-8">
                         Education
                     </h3>

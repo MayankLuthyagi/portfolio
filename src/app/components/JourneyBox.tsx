@@ -155,6 +155,7 @@ export default function JourneyBox({ timelineData }: JourneyBoxProps) {
                                     if (coords) setMapCenter({ lat: coords.lat, lng: coords.lng, zoom: coords.zoom || 13 });
                                     setDestination(item?.title || item?.org || '');
                                     setLastClickedMarker(marker.id);
+                                    setActiveTimelineMarker(marker.id); // Set active marker to clicked point
                                     setShowMapModal(true);
                                 }}
                             >

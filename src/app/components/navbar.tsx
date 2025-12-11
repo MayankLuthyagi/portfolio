@@ -13,7 +13,7 @@ export default function Navbar({ onLoginClick }: NavbarProps) {
     const navLinks = [
         { href: "/", label: "Dashboard" },
         { href: "/project", label: "Project" },
-        { href: "/myprofile", label: "Profile" },
+        { href: "/me", label: "Profile" },
     ];
 
     return (

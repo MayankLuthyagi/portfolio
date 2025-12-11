@@ -114,7 +114,7 @@ export async function POST(request: Request) {
                 description: `Consultation meeting with ${name}\n\nInquiry Type: ${inquiryLabel}\nEmail: ${email}\nPhone: ${contactNumber}\n\nMessage:\n${message || 'No additional message'}`,
                 startDateTime,
                 endDateTime,
-                attendees: [email, 'contact@mayankluthyagi.com'],
+                attendees: [email],
                 timezone: 'Asia/Kolkata',
             });
 
@@ -168,7 +168,7 @@ export async function POST(request: Request) {
             from: 'Mayank Luthyagi <contact@mayankluthyagi.com>'
         });
 
-        const adminEmail = 'contact@mayankluthyagi.com';
+        const adminEmail = 'mayankluthyagico@gmail.com';
         const adminEmailHtml = getBookingConfirmationEmail(
             name,
             formattedDate,
