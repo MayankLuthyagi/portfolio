@@ -57,6 +57,11 @@ export default function MapClient({
 
         mapRef.current = map;
 
+        // Ensure Leaflet measures the container after it's visible (modal opens)
+        // small timeout helps when the map is mounted into a portal/modal
+        setTimeout(() => map.invalidateSize(), 200);
+        map.whenReady(() => map.invalidateSize());
+
         return () => {
             map.remove();
             mapRef.current = null;
@@ -134,6 +139,12 @@ export default function MapClient({
     useEffect(() => {
         const map = mapRef.current;
         if (!map) return;
+        // Ensure the map knows its container size before setting view
+        try {
+            map.invalidateSize();
+        } catch (e) {
+            // ignore
+        }
         map.setView([center.lat, center.lng], center.zoom || map.getZoom(), { animate: true, duration: 1.5 });
     }, [center]);
 

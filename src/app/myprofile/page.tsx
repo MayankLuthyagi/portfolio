@@ -14,18 +14,17 @@ export default function MyProfile() {
         name: "Mayank Luthyagi",
         role: "Full Stack Developer",
         email: "info@mayankluthyagi.com",
-        location: "Delhi NCR, India",
         oneLiner:
-            "Building fast, end-to-end web apps with Next.js, Node.js, Spring Boot, and PHP frameworks.",
+            "Building fast, reliable web apps and SaaS products using Next.js, Node.js, and Spring Boot.",
         about:
-            "Full stack developer with 1+ year of experience building production-ready web applications using Next.js, Node.js, Spring Boot, and PHP. I enjoy turning raw ideas into working dashboards, tools, and websites that actually ship",
+            "Full stack developer with 1+ year of experience building production-ready web applications using Next.js, Node.js, Spring Boot, and PHP frameworks. Based in India, focused on building practical products that actually ship and get used.",
         status: "Full Stack Developer at Luneblaze",
         availability:
             "Available for: portfolio & business websites, e-commerce, SaaS dashboards, automation tools, and cloud deployment.",
 
         skillGroups: {
             Frontend: ["React.js", "Next.js", "Tailwind CSS", "HTML", "JavaScript", "TypeScript"],
-            Backend: ["Next.js", "Node.js", "PHP (Laravel, CakePHP)", "REST APIs", "Spring Boot"],
+            Backend: ["Node.js", "PHP (Laravel, CakePHP)", "REST APIs", "Spring Boot"],
             Database: ["SQL (MySQL/Postgres)", "Schema Design", "MongoDB", "Redis"],
             "Cloud & DevOps": ["Vercel", "Netlify", "AWS (EC2/S3)", "CI/CD", "Docker"],
             Tools: ["GitHub", "Notion", "JSON Tools", "Figma"],
@@ -38,8 +37,8 @@ export default function MyProfile() {
                 company: "Luneblaze",
                 period: "Jan 2025 – Present",
                 description: [
-                    "Developed and maintained Next.js frontends and Node.js/PHP backends for learning and assessment platforms at Luneblaze.",
-                    "Implemented new features and dashboards end to end, from database schema to responsive UI, improving usability and engagement.",
+                    "Built and maintained Next.js frontends and Node.js/PHP backends for learning and assessment platforms used by educational institutes.",
+                    "Delivered end-to-end features (DB schema, APIs, and responsive UI), improving dashboard usability and reducing manual workflows for the internal team.",
                 ],
             },
         ],
@@ -66,7 +65,7 @@ export default function MyProfile() {
             </div>
 
             {/* Main Layout */}
-            <div className="flex flex-col md:flex-row flex-1 pt-16">
+            <div className="flex flex-col lg:flex-row flex-1">
                 {/* LEFT PANEL */}
                 <ProfileSidebar profileData={profileData} onBook={() => setIsModalOpen(true)} />
 

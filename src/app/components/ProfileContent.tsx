@@ -7,14 +7,14 @@ type Props = {
 
 export default function ProfileContent({ profileData }: Props) {
     return (
-        <div className="w-full md:w-1/2 bg-white text-[#0c131b] px-6 py-10 md:px-16 md:py-8">
-            <div className="max-w-xl mx-auto md:mx-0 pt-10 md:pt-20">
+        <div className="w-full lg:w-1/2 bg-white text-[#0c131b] px-6 py-2 lg:px-16 lg:py-8">
+            <div className="max-w-xl mx-auto lg:mx-0 pt-10 lg:pt-20">
                 {/* About */}
-                <section className="mb-14">
+                <section className="mb-8">
                     <h3 className="text-sm uppercase tracking-wider font-bold text-zinc-400 mb-6">
                         About
                     </h3>
-                    <p className="text-lg sm:text-xl md:text-2xl font-light leading-relaxed text-zinc-800">
+                    <p className="text-lg sm:text-xl lg:text-2xl font-light leading-relaxed text-zinc-800">
                         {profileData.about}
                     </p>
                     <p className="mt-4 text-zinc-600 font-medium bg-zinc-50 p-4 rounded-lg border border-zinc-100">
@@ -22,10 +22,10 @@ export default function ProfileContent({ profileData }: Props) {
                     </p>
                 </section>
 
-                <hr className="border-zinc-100 mb-14" />
+                <hr className="border-zinc-100 mb-8" />
 
                 {/* Experience */}
-                <section className="mb-14">
+                <section className="mb-8">
                     <h3 className="text-sm uppercase tracking-wider font-bold text-zinc-400 mb-8">
                         Work Experience
                     </h3>
@@ -38,21 +38,21 @@ export default function ProfileContent({ profileData }: Props) {
                             </div>
                             <div className="text-zinc-800 font-medium mb-2">{exp.role}</div>
                             {exp.description.map((desc: string, idx: number) => (
-                                <p key={idx} className="text-zinc-600 leading-relaxed">-{desc}</p>
+                                <p key={idx} className="text-zinc-600 leading-relaxed">- {desc}</p>
                             ))}
                         </div>
                     ))}
                 </section>
 
-                <hr className="border-zinc-100 mb-14" />
+                <hr className="border-zinc-100 mb-8" />
 
                 {/* Skills */}
-                <section className="mb-14">
+                <section className="mb-8">
                     <h3 className="text-sm uppercase tracking-wider font-bold text-zinc-400 mb-8">
                         Tech Stack
                     </h3>
 
-                    <div className="space-y-8">
+                    <div className="space-y-6">
                         {Object.entries(profileData.skillGroups).map(([category, skills]: any) => (
                             <div key={category}>
                                 <h4 className="text-sm font-semibold text-zinc-900 mb-3">{category}</h4>
@@ -70,9 +70,9 @@ export default function ProfileContent({ profileData }: Props) {
                         ))}
                     </div>
                 </section>
-
+                <hr className="border-zinc-100 mb-8" />
                 {/* Education */}
-                <section className="mb-10">
+                <section className="mb-8">
                     <h3 className="text-sm uppercase tracking-wider font-bold text-zinc-400 mb-8">
                         Education
                     </h3>
@@ -80,7 +80,7 @@ export default function ProfileContent({ profileData }: Props) {
                     {profileData.education.map((edu: any, idx: number) => (
                         <div
                             key={idx}
-                            className="flex justify-between items-center border-b border-zinc-100 pb-4 mb-4 last:border-0"
+                            className="flex justify-between items-start pb-4 mb-4"
                         >
                             <div>
                                 <div className="font-semibold text-zinc-900">{edu.degree}</div>
@@ -90,10 +90,10 @@ export default function ProfileContent({ profileData }: Props) {
                         </div>
                     ))}
                 </section>
-
+                <hr className="border-zinc-100 mb-8" />
                 {/* Footer */}
-                <div className="pt-10 border-t border-zinc-100 text-zinc-400 text-sm text-center md:text-left">
-                    © {new Date().getFullYear()} Mayank Luthyagi. All rights reserved.
+                <div className="text-zinc-400 text-sm text-center lg:text-left">
+                    © {new Date().getFullYear()} Mayank Luthyagi · All rights reserved.
                 </div>
             </div>
         </div>

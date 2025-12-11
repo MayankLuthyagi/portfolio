@@ -21,7 +21,7 @@ export default function DropBarSplit() {
             {/* Desktop Split Navbar (lg+) */}
             <div className="hidden lg:flex">
                 {/* LEFT HALF - Black Background, White Text */}
-                <div className="w-1/2 bg-[#0f0f10] flex items-center border-white/10">
+                <div className="w-1/2 bg-[#0f0f10] flex items-center">
                     <div className="max-w-7xl w-full mx-auto flex items-center px-4 sm:px-6 py-4">
                         {/* Logo */}
                         <Link href="/" className="font-bold text-white text-lg tracking-wide">

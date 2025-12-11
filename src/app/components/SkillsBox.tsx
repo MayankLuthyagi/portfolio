@@ -34,7 +34,7 @@ export default function SkillsBox({ skillsData }: SkillsBoxProps) {
             </div>
 
             {/* Content */}
-            <div className="flex flex-col lg:grid lg:grid-cols-[1.2fr_1fr]">
+            <div className="flex flex-col lg:grid lg:grid-cols-[1.2fr_1fr] h-full">
 
                 {/* Left Skill List */}
                 <div className="flex flex-col border-b lg:border-b-0 lg:border-r border-white/5 p-2 space-y-2 text-lg">
