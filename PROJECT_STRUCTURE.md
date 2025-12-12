@@ -1,4 +1,4 @@
-Project: chatbot
+Project: personal
 
 Project Root
 - `package.json`, `package-lock.json`, `README.md`, `next-env.d.ts`, `next.config.ts`, `tsconfig.json`, `vercel.json`, `eslint.config.mjs`, `postcss.config.mjs`, `.gitignore`
