@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/src/lib/db';
-import { TokenUsageLogCollection } from '@/src/lib/models/TokenUsage';
+import { TokenUsageLogCollection } from '@/src/lib/models/chat/TokenUsage';
 import { getSession } from '@/src/lib/session';
 
 export async function GET(request: NextRequest) {

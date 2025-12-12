@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { Key, Plus, Save, Trash2, Loader2, RefreshCw, Edit, X, TrendingUp, Calendar } from "lucide-react";
 import { useRouter } from 'next/navigation';
-import SideMenu from "../components/SideMenu"; // Adjust this path if needed
+import SideMenu from "@/src/components/layout/SideMenu";
 interface ProviderTemplate {
     name: string;
     availableModels: { id: string; name: string; inputPricePerMillion: number; outputPricePerMillion: number }[];

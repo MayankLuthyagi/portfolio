@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
 
-const MapClient = dynamic(() => import('./MapClient'), { ssr: false });
+const MapClient = dynamic(() => import('@/src/components/stats/MapClient'), { ssr: false });
 
 interface TimelineItem {
     title: string;

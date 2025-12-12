@@ -1,10 +1,10 @@
 "use client";
 import { useState } from "react";
-import DropBarSplit from "../components/DropBarSplit";
-import ProfileSidebar from "../components/ProfileSidebar";
-import LoginModal from "../components/LoginModal";
-import BookingModal from "../../components/BookingModal";
-import ProfileContent from "../components/ProfileContent";
+import DropBarSplit from "@/src/components/navigation/DropBarSplit";
+import ProfileSidebar from "@/src/components/profile/ProfileSidebar";
+import LoginModal from "@/src/components/auth/LoginModal";
+import BookingModal from "@/src/components/ui/BookingModal";
+import ProfileContent from "@/src/components/profile/ProfileContent";
 
 export default function Me() {
     const [showLoginModal, setShowLoginModal] = useState(false);

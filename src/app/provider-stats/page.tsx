@@ -2,9 +2,9 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { Loader2, AlertCircle } from 'lucide-react';
-import CoinsSelector from '@/src/components/CoinsSelector';
-import PriceCard from '@/src/components/PriceCard';
-import HistoryChart, { TimeRange } from '@/src/components/HistoryChart';
+import CoinsSelector from '@/src/components/ui/CoinsSelector';
+import PriceCard from '@/src/components/ui/PriceCard';
+import HistoryChart, { TimeRange } from '@/src/components/ui/HistoryChart';
 
 interface PriceData {
     symbol: string;

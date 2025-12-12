@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/src/lib/db';
-import { Modal, ModalCollection, PROVIDER_TEMPLATES, ProviderConfigCollection } from '@/src/lib/models/Modal';
+import { Modal, ModalCollection, PROVIDER_TEMPLATES, ProviderConfigCollection } from '@/src/lib/models/modals/Modal';
 
 // POST - Sync models for a provider (delete old, add new from template)
 export async function POST(request: NextRequest) {

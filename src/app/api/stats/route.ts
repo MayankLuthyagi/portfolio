@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/src/lib/db';
-import { ModalCollection, ProviderConfigCollection } from '@/src/lib/models/Modal';
+import { ModalCollection, ProviderConfigCollection } from '@/src/lib/models/modals/Modal';
 
 export async function GET(request: NextRequest) {
     try {

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/src/lib/db';
-import { ModalCollection, ProviderConfigCollection } from '@/src/lib/models/Modal';
+import { ModalCollection, ProviderConfigCollection } from '@/src/lib/models/modals/Modal';
 
 /**
  * POST endpoint to recalculate totalCost for all modals based on their current token usage and pricing

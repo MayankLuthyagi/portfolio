@@ -1,8 +1,8 @@
 "use client";
 import { useState, useMemo } from "react";
-import DropBar from "../components/DropBar";
-import LoginModal from "../components/LoginModal";
-import { ArrowUpRight } from "lucide-react"; 
+import DropBar from "@/src/components/navigation/DropBar";
+import LoginModal from "@/src/components/auth/LoginModal";
+import { ArrowUpRight } from "lucide-react";
 
 export default function Project() {
     const [showLoginModal, setShowLoginModal] = useState(false);
@@ -14,7 +14,7 @@ export default function Project() {
             title: "Omni",
             description: "Multi AI-powered chatbot platform.",
             category: "SaaS",
-            image: "/project_thumnails/omni.png",
+            image: "/project_thumbnails/omni.png",
             status: "Completed",
             link: "https://omni-multi-ai-bot.vercel.app"
         },
@@ -23,7 +23,7 @@ export default function Project() {
             title: "Wonderplast SEO",
             description: "SEO for Wonderplast India.",
             category: "SEO",
-            image: "/project_thumnails/wonderplast_seo.png",
+            image: "/project_thumbnails/wonderplast_seo.png",
             status: "Completed",
             link: "https://www.wonderplast.in/"
         },
@@ -32,7 +32,7 @@ export default function Project() {
             title: "Schedular",
             description: "Email scheduling SaaS.",
             category: "SaaS",
-            image: "/project_thumnails/schedular.png",
+            image: "/project_thumbnails/schedular.png",
             status: "Completed",
             link: "#"
         },
@@ -41,7 +41,7 @@ export default function Project() {
             title: "NTA Portfolio",
             description: "Portfolio for New Tech Industries.",
             category: "Portfolio",
-            image: "/project_thumnails/nta_portfolio.png",
+            image: "/project_thumbnails/nta_portfolio.png",
             status: "Completed",
             link: "https://varun-p1-nti.vercel.app"
         },
@@ -50,7 +50,7 @@ export default function Project() {
     const categories = ["All", "SEO", "SaaS", "Portfolio"];
 
     // Calculate counts for the badges
-    const getCategoryCount = (cat : string) => {
+    const getCategoryCount = (cat: string) => {
         if (cat === "All") return projects.length;
         return projects.filter(p => p.category === cat).length;
     };
@@ -68,7 +68,7 @@ export default function Project() {
 
             {/* UPDATED: Changed max-w-[1400px] to max-w-[1600px] to match main page */}
             <main className="max-w-[1600px] mx-auto px-4 md:px-8 py-12 pt-20">
-                
+
                 {/* --- Header Section --- */}
                 <header className="flex flex-col md:flex-row justify-between items-start md:items-end mb-12 gap-6">
                     {/* --- Filter Pills (The Framer Style) --- */}
@@ -113,7 +113,7 @@ export default function Project() {
                             className="group relative block bg-[#1A1B1C] border border-white/5 rounded-[24px] overflow-hidden hover:border-white/10 transition-all duration-500"
                         >
                             <div className="p-4 h-full flex flex-col justify-between aspect-[4/3] md:aspect-[3/4] lg:aspect-[4/3]">
-                                
+
                                 {/* Top Label */}
                                 <div className="mb-4">
                                     <span className="text-[10px] font-medium uppercase tracking-widest text-white/40">
@@ -131,12 +131,11 @@ export default function Project() {
                                             e.currentTarget.src = "https://placehold.co/600x400/1a1b1c/FFF?text=Project";
                                         }}
                                     />
-                                    
+
                                     {/* Status Badge (Overlay) */}
                                     <div className="absolute top-3 right-3">
-                                         <div className={`w-2 h-2 rounded-full ${
-                                           project.status === "Completed" ? "bg-green-500" : "bg-yellow-500"
-                                         } shadow-[0_0_10px_rgba(0,0,0,0.5)]`}></div>
+                                        <div className={`w-2 h-2 rounded-full ${project.status === "Completed" ? "bg-green-500" : "bg-yellow-500"
+                                            } shadow-[0_0_10px_rgba(0,0,0,0.5)]`}></div>
                                     </div>
                                 </div>
 

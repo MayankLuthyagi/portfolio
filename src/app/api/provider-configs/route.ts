@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/src/lib/db';
-import { ProviderConfig, ProviderConfigCollection } from '@/src/lib/models/Modal';
+import { ProviderConfig, ProviderConfigCollection } from '@/src/lib/models/modals/Modal';
 import { ObjectId } from 'mongodb';
 
 // GET all provider configs (WITHOUT exposing API keys)

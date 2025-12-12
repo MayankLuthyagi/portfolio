@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/src/lib/db';
-import { Coin, CoinCollection } from '@/src/lib/models/Coin';
+import { Coin, CoinCollection } from '@/src/lib/models/coins/Coin';
 import { ObjectId } from 'mongodb';
 
 // PUT /api/coins/crud/:id - Update a coin

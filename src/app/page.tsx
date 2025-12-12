@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import DropBar from "../app/components/DropBar";
-import BookingModal from "../components/BookingModal";
-import JourneyBox from "../app/components/JourneyBox";
-import ProfileBox from "../app/components/ProfileBox";
-import SkillsBox from "../app/components/SkillsBox";
-import ProjectsBox from "../app/components/ProjectsBox";
-import ContactBox from "../app/components/ContactBox";
+import DropBar from "@/src/components/navigation/DropBar";
+import BookingModal from "@/src/components/ui/BookingModal";
+import JourneyBox from "@/src/components/profile/JourneyBox";
+import ProfileBox from "@/src/components/profile/ProfileBox";
+import SkillsBox from "@/src/components/profile/SkillsBox";
+import ProjectsBox from "@/src/components/projects/ProjectsBox";
+import ContactBox from "@/src/components/contact/ContactBox";
 
 // --- OPTIMIZATION: MOVE STATIC DATA OUTSIDE ---
 const timelineData: Record<number, { title: string; org: string; logo: string; coords?: { lat: number; lng: number; zoom?: number } }> = {
@@ -32,10 +32,10 @@ const timelineData: Record<number, { title: string; org: string; logo: string; c
 };
 
 const projects = [
-    { id: 1, img: "/project_thumnails/omni.png", title: "Omni" },
-    { id: 2, img: "/project_thumnails/wonderplast_seo.png", title: "Wonderplast SEO" },
-    { id: 3, img: "/project_thumnails/schedular.png", title: "Schedular" },
-    { id: 4, img: "/project_thumnails/nta_portfolio.png", title: "NTA Portfolio" },
+    { id: 1, img: "/project_thumbnails/omni.png", title: "Omni" },
+    { id: 2, img: "/project_thumbnails/wonderplast_seo.png", title: "Wonderplast SEO" },
+    { id: 3, img: "/project_thumbnails/schedular.png", title: "Schedular" },
+    { id: 4, img: "/project_thumbnails/nta_portfolio.png", title: "NTA Portfolio" },
 ];
 
 const skillsData = [

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/src/lib/db';
-import { ChatSession, ChatSessionCollection } from '@/src/lib/models/ChatSession';
+import { ChatSession, ChatSessionCollection } from '@/src/lib/models/chat/ChatSession';
 import { ObjectId } from 'mongodb';
 import { getSession } from '@/src/lib/session';
 

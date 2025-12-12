@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/src/lib/db';
-import { Coin, CoinCollection, HistoryEntry } from '@/src/lib/models/Coin';
+import { Coin, CoinCollection, HistoryEntry } from '@/src/lib/models/coins/Coin';
 
 // POST /api/coins/[symbol]/history - Append price to history
 export async function POST(

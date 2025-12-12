@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/src/lib/db';
-import { Modal, ModalCollection, ProviderConfig, ProviderConfigCollection } from '@/src/lib/models/Modal';
-import { calculateConversationTokens, calculateCost } from '@/src/lib/tokenCounter';
+import { Modal, ModalCollection, ProviderConfig, ProviderConfigCollection } from '@/src/lib/models/modals/Modal';
+import { calculateConversationTokens, calculateCost } from '@/src/lib/utils/tokenCounter';
 import { getSession } from '@/src/lib/session';
 import { ObjectId } from 'mongodb';
 
@@ -572,7 +572,7 @@ export async function POST(request: NextRequest) {
             // Update modal token usage and cost in database
             try {
                 const { db } = await connectToDatabase();
-                const { TokenUsageLogCollection } = await import('@/src/lib/models/TokenUsage');
+                const { TokenUsageLogCollection } = await import('@/src/lib/models/chat/TokenUsage');
 
                 // Get the modal to calculate cost
                 const modal = await db.collection(ModalCollection).findOne({ _id: new ObjectId(modalId) });

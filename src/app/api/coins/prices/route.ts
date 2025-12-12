@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
 
         // First, get coin details from our database
         const { connectToDatabase } = await import('@/src/lib/db');
-        const { CoinCollection } = await import('@/src/lib/models/Coin');
+        const { CoinCollection } = await import('@/src/lib/models/coins/Coin');
         const { ObjectId } = await import('mongodb');
         const { db } = await connectToDatabase();
 

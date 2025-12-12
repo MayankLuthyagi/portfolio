@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { connectToDatabase } from '../../../lib/db';
-import { sendEmail, getBookingConfirmationEmail } from '../../../lib/emailService';
-import { createGoogleMeetEvent, createMeetingDateTime } from '../../../lib/googleCalendar';
+import { sendEmail, getBookingConfirmationEmail } from '../../../lib/services/emailService';
+import { createGoogleMeetEvent, createMeetingDateTime } from '../../../lib/services/googleCalendar';
 import { ObjectId } from 'mongodb';
 
 interface Booking {

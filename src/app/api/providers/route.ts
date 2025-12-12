@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { PROVIDER_TEMPLATES } from '@/src/lib/models/Modal';
+import { PROVIDER_TEMPLATES } from '@/src/lib/models/modals/Modal';
 
 export async function GET() {
     try {

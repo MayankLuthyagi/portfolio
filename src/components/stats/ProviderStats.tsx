@@ -3,8 +3,8 @@
 import { useEffect, useState, useCallback } from "react";
 import { Chart as ChartJS, ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement, PointElement, LineElement, Filler } from 'chart.js';
 import { Pie, Bar } from 'react-chartjs-2';
-import PriceCard from '@/src/components/PriceCard';
-import HistoryChart, { TimeRange } from '@/src/components/HistoryChart';
+import PriceCard from '@/src/components/ui/PriceCard';
+import HistoryChart, { TimeRange } from '@/src/components/ui/HistoryChart';
 import { TrendingUp, TrendingDown, Minus, Loader2, AlertCircle } from 'lucide-react';
 ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement, PointElement, LineElement, Filler);
 

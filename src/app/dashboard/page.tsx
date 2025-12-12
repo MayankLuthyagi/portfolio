@@ -6,7 +6,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
 // Import the reusable menu component
-import SideMenu from "../components/SideMenu"; // Adjust this path if needed
+import SideMenu from "@/src/components/layout/SideMenu";
 
 interface Modal {
     _id: string;
@@ -91,9 +91,9 @@ export default function DashboardPage() {
 
         // Reset height to auto to correctly calculate scrollHeight
         el.style.height = "auto";
-        
+
         // Define max height (approx 3 lines + padding is roughly 90-100px)
-        const maxHeight = 100; 
+        const maxHeight = 100;
 
         if (el.scrollHeight > maxHeight) {
             // If content is taller than max, cap it and show scrollbar
@@ -836,8 +836,8 @@ export default function DashboardPage() {
 
                             disabled={isSending || modals.length === 0}
                             rows={1}
-                            style={{ 
-                                maxHeight: "100px", 
+                            style={{
+                                maxHeight: "100px",
                                 overflowY: "hidden",
                                 resize: "none"
                             }}
@@ -852,7 +852,7 @@ export default function DashboardPage() {
                             {isSending ? (
                                 <Loader2 className="h-5 w-5 sm:h-6 sm:w-6 animate-spin" />
                             ) : (
-                                <SendHorizontal  className="h-5 w-5 sm:h-6 sm:w-6" />
+                                <SendHorizontal className="h-5 w-5 sm:h-6 sm:w-6" />
                             )}
                         </button>
                     </div>

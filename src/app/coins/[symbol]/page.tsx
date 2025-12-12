@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import PriceChart from '@/src/components/PriceChart';
+import PriceChart from '@/src/components/ui/PriceChart';
 
 interface HistoryEntry {
     price: number;

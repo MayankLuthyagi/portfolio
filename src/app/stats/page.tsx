@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import ProviderStats from "../components/ProviderStats";
-import SideMenu from "../components/SideMenu";
+import ProviderStats from "@/src/components/stats/ProviderStats";
+import SideMenu from "@/src/components/layout/SideMenu";
 export default function Home() {
     const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
 

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/src/lib/db';
-import { Coin, CoinCollection } from '@/src/lib/models/Coin';
+import { Coin, CoinCollection } from '@/src/lib/models/coins/Coin';
 
 // POST /api/coins - Add a new coin
 export async function POST(request: NextRequest) {

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { connectToDatabase } from '@/src/lib/db';
-import { ModalCollection, PROVIDER_TEMPLATES } from '@/src/lib/models/Modal';
+import { ModalCollection, PROVIDER_TEMPLATES } from '@/src/lib/models/modals/Modal';
 import { ObjectId } from 'mongodb';
 
 /**
