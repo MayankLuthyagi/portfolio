@@ -9,7 +9,7 @@ type Props = {
 
 export default function ProfileSidebar({ profileData, onBook }: Props) {
     return (
-        <div className="w-full lg:w-1/2 bg-[#0f0f10] text-white px-6 py-10 lg:p-16 flex flex-col justify-center lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] z-10">
+        <div className="w-full lg:w-1/2 bg-[#0f0f10] text-white px-6 py-10 lg:p-16 flex flex-col justify-center lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] z-10 mt-10">
             <div className="max-w-md mx-auto lg:mx-0 text-center lg:text-left">
                 <div className="w-20 h-20 lg:w-20 lg:h-20 mx-auto lg:mx-0 rounded-full overflow-hidden mb-4 lg:mb-2 relative">
                     <Image
