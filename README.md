@@ -1,81 +1,119 @@
+# Mayank Luthyagi — Personal Portfolio
 
-# Multi-AI-Bot
+A full-stack developer portfolio and personal platform built with Next.js and TypeScript. It brings together my professional journey, selected projects, technical writing, consultation bookings, and a private dashboard with AI, analytics, and content-management tools.
 
-This project is a multi-provider AI chatbot platform built with [Next.js](https://nextjs.org) and TypeScript. It enables users to interact with various AI providers, manage chat sessions, track token usage, view provider statistics, and access coin price/history data. The platform includes authentication, an admin panel, dashboard, profile, and stats pages, with reusable UI components.
+**Live website:** [mayankluthyagi.com](https://mayankluthyagi.com)
 
----
+## Highlights
 
-## Features
+- Interactive portfolio with experience, education, skills, services, and project showcases
+- Blog publishing with SEO metadata, Open Graph support, sitemap generation, and active/draft states
+- Consultation-request workflow with validation, database storage, and email notifications
+- Authenticated dashboard with signed sessions and rate-limited API routes
+- Multi-provider AI chat with saved sessions, web-search support, token tracking, and cost analytics
+- Provider and model configuration with pricing and usage statistics
+- Cryptocurrency watchlist, current pricing, and historical charts
+- Responsive interface with map, chart, and media components
+- Vercel Analytics and Speed Insights integration
 
-- **Multi-provider AI chatbot**: Connects to different AI providers for chat functionality.
-- **Authentication**: User login/logout and session management.
-- **Chat Sessions**: Stores and manages user chat histories.
-- **Token Usage Tracking**: Monitors and analyzes token usage for cost management.
-- **Provider Statistics**: Displays usage and performance stats for each provider.
-- **Coin Price/History**: Shows cryptocurrency price and history data.
-- **Admin Panel**: Tools for managing users, providers, and costs.
-- **Dashboard/Profile/Stats Pages**: User-centric pages for data and settings.
-- **Reusable Components**: Includes LoginModal, navbar, SideMenu, ProviderStats, etc.
+## Technology
 
----
-
-## Technologies & Tools
-
-- **Next.js** (React framework)
-- **TypeScript**
-- **PostCSS**
-- **ESLint**
-- **Geist Font** (via next/font)
-- **Modular API routes** (for chat, sessions, coins, providers, stats, etc.)
-
----
+| Area | Tools |
+| --- | --- |
+| Framework | Next.js 16, React 19, TypeScript |
+| Styling | Tailwind CSS 4, PostCSS |
+| Data | MongoDB |
+| Authentication | Signed session cookies, bcrypt |
+| Email and scheduling | Resend, Google APIs |
+| AI and search | Multiple model providers, Tavily, DuckDuckGo fallback |
+| Visualization | Chart.js, React Chart.js 2, Leaflet |
+| Deployment insights | Vercel Analytics, Vercel Speed Insights |
 
 ## Project Structure
 
-- `src/app/` – Main app pages and API routes
-  - `globals.css`, `layout.tsx`, `page.tsx` – Global styles and main layout
-  - `admin/panel/` – Admin panel features
-  - `api/` – Modular API routes for authentication, chat, sessions, coins, modals, providers, stats, token usage
-  - `dashboard/`, `info/`, `profile/`, `stats/` – User-facing pages
-- `src/components/` – UI components (LoginModal, navbar, SideMenu, ProviderStats)
-- `src/lib/` – Database, session, token counter, and models
-- `public/` – Static assets (e.g., logo)
-- `scripts/` – Project scripts
-- `package.json`, `tsconfig.json`, `eslint.config.mjs`, `postcss.config.mjs` – Configuration files
-
----
+```text
+src/
+├── app/                 # Pages, layouts, metadata, and API routes
+├── components/          # Portfolio, navigation, dashboard, and UI components
+└── lib/                 # Database, sessions, models, services, and utilities
+public/                  # Images, logos, blog media, and project thumbnails
+scripts/                 # Local maintenance and data scripts
+```
 
 ## Getting Started
 
-1. Install dependencies:
-	```bash
-	npm install
-	```
-2. Create a local environment file:
-	```bash
-	Copy-Item .env.example .env
-	```
-	Fill in the required service credentials and set `SESSION_SECRET` to a random value of at least 32 characters. Never commit `.env`.
-3. Run the development server:
-	```bash
-	npm run dev
-	```
-4. Open [http://localhost:3000](http://localhost:3000) in your browser.
+### Prerequisites
 
----
+- Node.js and npm
+- A MongoDB database
+- Credentials for any optional integrations you want to enable
+
+### Installation
+
+```bash
+git clone https://github.com/MayankLuthyagi/personal.git
+cd personal
+npm install
+```
+
+Create a local environment file from the provided example:
+
+```bash
+cp .env.example .env.local
+```
+
+On Windows PowerShell:
+
+```powershell
+Copy-Item .env.example .env.local
+```
+
+Fill in the required values, then start the development server:
+
+```bash
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+## Environment Variables
+
+| Variable | Purpose | Required |
+| --- | --- | --- |
+| `MONGODB_URI` | MongoDB connection string | Yes |
+| `MONGODB_DNS_SERVERS` | Optional DNS fallback for local MongoDB SRV resolution | No |
+| `SESSION_SECRET` | Random session-signing secret of at least 32 characters | Yes |
+| `NEXT_PUBLIC_BASE_URL` | Public application URL | Yes |
+| `ADMIN_EMAIL` | Destination for consultation notifications | Recommended |
+| `RESEND_API_KEY` | Transactional email delivery | For email features |
+| `TAVILY_API_KEY` | Enhanced AI web-search results | No |
+| `GOOGLE_CLIENT_ID` | Google OAuth client identifier | For Google integration |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret | For Google integration |
+| `GOOGLE_REFRESH_TOKEN` | Google OAuth refresh token | For Google integration |
+| `GOOGLE_CALENDAR_ID` | Calendar used by scheduling features | For calendar features |
+
+Never commit `.env`, `.env.local`, access tokens, API keys, or production credentials. Environment files are ignored by Git except for `.env.example`.
+
+## Available Commands
+
+```bash
+npm run dev      # Start the development server
+npm run build    # Create a production build
+npm run start    # Start the production server
+npm run lint     # Run ESLint
+```
 
 ## Deployment
 
-Deploy easily on [Vercel](https://vercel.com/) using Next.js deployment documentation.
+The application is designed for deployment on Vercel. Add the required environment variables in the deployment project settings and use the standard Next.js build command.
 
----
+## Security
 
-## Learn More
+- Administrative routes require an authenticated session.
+- Sensitive configuration is read from environment variables.
+- Login, booking, and other public-facing endpoints use request validation and rate limiting.
+- If you discover a security issue, please report it privately rather than opening a public issue.
 
-- [Next.js Documentation](https://nextjs.org/docs)
-- [Learn Next.js](https://nextjs.org/learn)
-- [Next.js GitHub](https://github.com/vercel/next.js)
+## License
 
----
-
-If you need a custom README or want to add more details, feel free to update this file!
+No open-source license is currently included. Unless a license is added, all rights are reserved.
