@@ -1,0 +1,19 @@
+"use client";
+
+import { useState } from "react";
+import ProviderStats from "@/src/components/stats/ProviderStats";
+import SideMenu from "@/src/components/layout/SideMenu";
+export default function Home() {
+    const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+
+    return (
+        <div className="min-h-screen bg-[#131111] font-sans">
+            <div className="flex justify-end p-2">
+                <SideMenu />
+            </div>
+            <section className="w-full px-4 sm:px-8 pt-12 pb-4">
+                <ProviderStats />
+            </section>
+        </div>
+    );
+}

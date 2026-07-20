@@ -1,0 +1,16 @@
+# Blog Images Directory
+
+This directory stores images and media files for blog posts.
+
+## Usage
+
+- Upload blog featured images here
+- Reference images in blog content using `/blogs/filename.jpg`
+- Supported formats: JPG, PNG, GIF, WebP
+
+## Organization
+
+You can organize images in subdirectories if needed:
+- `/blogs/2024/` - for year-specific images
+- `/blogs/featured/` - for featured images
+- `/blogs/thumbnails/` - for thumbnail images
